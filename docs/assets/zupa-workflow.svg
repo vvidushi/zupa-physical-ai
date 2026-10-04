@@ -1,0 +1,193 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1800" height="1000" viewBox="0 0 1800 1000">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#111827"/>
+    </marker>
+    <marker id="arrow-purple" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#6f42c1"/>
+    </marker>
+    <style>
+      .title { font: 700 34px Arial, sans-serif; fill: #111827; }
+      .subtitle { font: 400 17px Arial, sans-serif; fill: #475569; }
+      .lane { font: 700 17px Arial, sans-serif; fill: #334155; letter-spacing: 1px; }
+      .box-title { font: 700 19px Arial, sans-serif; }
+      .box-body { font: 400 15px Arial, sans-serif; fill: #1f2937; }
+      .small { font: 400 13px Arial, sans-serif; fill: #475569; }
+      .tiny { font: 400 12px Arial, sans-serif; fill: #475569; }
+      .label { font: 700 14px Arial, sans-serif; fill: #111827; }
+      .arrow { stroke: #111827; stroke-width: 4; fill: none; marker-end: url(#arrow); stroke-linejoin: round; }
+      .branch { stroke: #111827; stroke-width: 3; fill: none; marker-end: url(#arrow); stroke-linejoin: round; }
+      .feedback { stroke: #6f42c1; stroke-width: 4; stroke-dasharray: 12 9; fill: none; marker-end: url(#arrow-purple); }
+      .divider { stroke: #cbd5e1; stroke-width: 2; stroke-dasharray: 7 7; }
+    </style>
+  </defs>
+
+  <rect width="1800" height="1000" fill="#ffffff"/>
+
+  <text x="900" y="48" text-anchor="middle" class="title">ZUPA: Horizontal Workflow for Zero-Update Procedure Acquisition</text>
+  <text x="900" y="76" text-anchor="middle" class="subtitle">One unseen human demonstration · Frozen weights at test time · Five methods · One shared evaluation</text>
+
+  <!-- OFFLINE DEVELOPMENT LANE -->
+  <rect x="20" y="108" width="220" height="38" rx="19" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5"/>
+  <text x="130" y="132" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" font-weight="700" fill="#334155" letter-spacing="0.6">OFFLINE DEVELOPMENT</text>
+
+  <rect x="250" y="96" width="360" height="104" rx="16" fill="#fff7ed" stroke="#d96b24" stroke-width="2.5"/>
+  <text x="430" y="124" text-anchor="middle" class="box-title" fill="#9a3412">Training and Development Data</text>
+  <text x="430" y="151" text-anchor="middle" class="box-body">FoldDemo-60 · open benchmarks · SoftGym</text>
+  <text x="430" y="176" text-anchor="middle" class="box-body">Development procedures only</text>
+
+  <path d="M610 148 H700" class="arrow"/>
+
+  <rect x="710" y="96" width="350" height="104" rx="16" fill="#eff6ff" stroke="#1e63b6" stroke-width="2.5"/>
+  <text x="875" y="124" text-anchor="middle" class="box-title" fill="#1e3a8a">Unified Data Pipeline</text>
+  <text x="875" y="151" text-anchor="middle" class="box-body">Ingest · masks · landmarks · shared schema</text>
+  <text x="875" y="176" text-anchor="middle" class="box-body">Obs · Demo · Action · fixed 7/3 procedure split</text>
+
+  <path d="M1060 148 H1130" class="arrow"/>
+
+  <rect x="1140" y="96" width="410" height="104" rx="16" fill="#f5f3ff" stroke="#6f42c1" stroke-width="2.5"/>
+  <text x="1345" y="124" text-anchor="middle" class="box-title" fill="#5b21b6">Model Development Before Testing</text>
+  <text x="1345" y="151" text-anchor="middle" class="box-body">Train Models 1–4 · reproduce DITTO</text>
+  <text x="1345" y="176" text-anchor="middle" class="box-body">Updates are allowed only before testing</text>
+
+  <line x1="30" y1="227" x2="1770" y2="227" class="divider"/>
+  <rect x="635" y="211" width="530" height="32" rx="16" fill="#ffffff" stroke="#cbd5e1"/>
+  <text x="900" y="233" text-anchor="middle" class="lane">ZERO-UPDATE INFERENCE AND EVALUATION</text>
+
+  <!-- TEST INPUT -->
+  <rect x="35" y="395" width="220" height="210" rx="18" fill="#f8fafc" stroke="#111827" stroke-width="2.5"/>
+  <text x="145" y="428" text-anchor="middle" class="box-title" fill="#111827">Test Input</text>
+  <text x="145" y="465" text-anchor="middle" class="box-body">ONE unseen human</text>
+  <text x="145" y="487" text-anchor="middle" class="box-body">folding video</text>
+  <line x1="70" y1="508" x2="220" y2="508" stroke="#cbd5e1"/>
+  <text x="145" y="537" text-anchor="middle" class="box-body">Current robot view</text>
+  <text x="145" y="560" text-anchor="middle" class="small">RGB-D · mask · landmarks</text>
+  <rect x="68" y="575" width="154" height="25" rx="12" fill="#fee2e2"/>
+  <text x="145" y="593" text-anchor="middle" class="label" fill="#991b1b">Held-out procedure</text>
+
+  <path d="M255 500 H320" class="arrow"/>
+
+  <!-- SHARED INTERFACE -->
+  <rect x="330" y="337" width="250" height="326" rx="18" fill="#eef2ff" stroke="#173a7a" stroke-width="3"/>
+  <text x="455" y="374" text-anchor="middle" class="box-title" fill="#173a7a">Shared Input Interface</text>
+  <text x="455" y="407" text-anchor="middle" class="box-body">Identical Demo + Obs</text>
+  <text x="455" y="431" text-anchor="middle" class="box-body">for every method</text>
+
+  <rect x="374" y="461" width="162" height="52" rx="10" fill="#ffffff" stroke="#93a4c8"/>
+  <text x="455" y="482" text-anchor="middle" class="label">Demo record</text>
+  <text x="455" y="501" text-anchor="middle" class="small">11 sampled frames</text>
+
+  <rect x="374" y="527" width="162" height="52" rx="10" fill="#ffffff" stroke="#93a4c8"/>
+  <text x="455" y="548" text-anchor="middle" class="label">Obs record</text>
+  <text x="455" y="567" text-anchor="middle" class="small">same initial state</text>
+
+  <rect x="378" y="607" width="154" height="30" rx="15" fill="#dbeafe"/>
+  <text x="455" y="628" text-anchor="middle" class="label" fill="#1e3a8a">Weights frozen</text>
+
+  <!-- BRANCH SPINE -->
+  <path d="M580 500 H620" stroke="#111827" stroke-width="4" fill="none"/>
+  <path d="M620 300 V760" stroke="#111827" stroke-width="3" fill="none"/>
+
+  <!-- FIVE METHOD BOXES -->
+  <path d="M620 300 H655" class="branch"/>
+  <rect x="665" y="252" width="340" height="96" rx="15" fill="#fff7ed" stroke="#d96b24" stroke-width="2.5"/>
+  <circle cx="690" cy="276" r="14" fill="#d96b24"/><text x="690" y="281" text-anchor="middle" font-family="Arial" font-size="14" font-weight="700" fill="#fff">B</text>
+  <text x="715" y="281" class="box-title" fill="#9a3412">DITTO Baseline</text>
+  <text x="835" y="309" text-anchor="middle" class="box-body">track object → warp human trajectory → robot path</text>
+  <text x="835" y="331" text-anchor="middle" class="small">Validate Table II first, then transfer to garments</text>
+
+  <path d="M620 410 H655" class="branch"/>
+  <rect x="665" y="362" width="340" height="96" rx="15" fill="#eff6ff" stroke="#1e63b6" stroke-width="2.5"/>
+  <circle cx="690" cy="386" r="14" fill="#1e63b6"/><text x="690" y="391" text-anchor="middle" font-family="Arial" font-size="14" font-weight="700" fill="#fff">1</text>
+  <text x="715" y="391" class="box-title" fill="#1e3a8a">ACT / VLA</text>
+  <text x="835" y="419" text-anchor="middle" class="box-body">demo context → direct action chunks</text>
+  <text x="835" y="441" text-anchor="middle" class="small">Primary model for DATA 298A</text>
+
+  <path d="M620 520 H655" class="branch"/>
+  <rect x="665" y="472" width="340" height="96" rx="15" fill="#ecfdf5" stroke="#168f83" stroke-width="2.5"/>
+  <circle cx="690" cy="496" r="14" fill="#168f83"/><text x="690" y="501" text-anchor="middle" font-family="Arial" font-size="14" font-weight="700" fill="#fff">2</text>
+  <text x="715" y="501" class="box-title" fill="#0f766e">Diffusion Policy</text>
+  <text x="835" y="529" text-anchor="middle" class="box-body">sample valid action sequences → execute one</text>
+  <text x="835" y="551" text-anchor="middle" class="small">Represents multiple correct folding paths</text>
+
+  <path d="M620 630 H655" class="branch"/>
+  <rect x="665" y="582" width="340" height="96" rx="15" fill="#f0fdf4" stroke="#4a8a2a" stroke-width="2.5"/>
+  <circle cx="690" cy="606" r="14" fill="#4a8a2a"/><text x="690" y="611" text-anchor="middle" font-family="Arial" font-size="14" font-weight="700" fill="#fff">3</text>
+  <text x="715" y="611" class="box-title" fill="#3f6212">Hierarchical Reasoning</text>
+  <text x="835" y="639" text-anchor="middle" class="box-body">VLM → DSL subgoals → reusable robot skills</text>
+  <text x="835" y="661" text-anchor="middle" class="small">Separates task understanding from execution</text>
+
+  <path d="M620 740 H655" class="branch"/>
+  <rect x="665" y="692" width="340" height="96" rx="15" fill="#f5f3ff" stroke="#6f42c1" stroke-width="2.5"/>
+  <circle cx="690" cy="716" r="14" fill="#6f42c1"/><text x="690" y="721" text-anchor="middle" font-family="Arial" font-size="14" font-weight="700" fill="#fff">4</text>
+  <text x="715" y="721" class="box-title" fill="#5b21b6">World Model + MPC</text>
+  <text x="835" y="749" text-anchor="middle" class="box-body">predict cloth state → plan → act → replan</text>
+  <text x="835" y="771" text-anchor="middle" class="small">Uses prediction error for recovery</text>
+
+  <!-- MERGE SPINE -->
+  <path d="M1005 300 H1038" stroke="#111827" stroke-width="3" fill="none"/>
+  <path d="M1005 410 H1038" stroke="#111827" stroke-width="3" fill="none"/>
+  <path d="M1005 520 H1038" stroke="#111827" stroke-width="3" fill="none"/>
+  <path d="M1005 630 H1038" stroke="#111827" stroke-width="3" fill="none"/>
+  <path d="M1005 740 H1038" stroke="#111827" stroke-width="3" fill="none"/>
+  <path d="M1038 300 V740" stroke="#111827" stroke-width="3" fill="none"/>
+  <path d="M1038 520 H1080" class="arrow"/>
+
+  <!-- EXECUTION -->
+  <rect x="1090" y="407" width="210" height="226" rx="18" fill="#f8fafc" stroke="#111827" stroke-width="2.5"/>
+  <text x="1195" y="443" text-anchor="middle" class="box-title" fill="#111827">Robot Execution</text>
+  <text x="1195" y="478" text-anchor="middle" class="box-body">grasp · fold · smooth</text>
+  <text x="1195" y="502" text-anchor="middle" class="box-body">release</text>
+  <rect x="1130" y="531" width="130" height="56" rx="12" fill="#ffffff" stroke="#94a3b8"/>
+  <text x="1195" y="554" text-anchor="middle" class="label">Garment state</text>
+  <text x="1195" y="575" text-anchor="middle" class="small">updated after action</text>
+  <text x="1195" y="613" text-anchor="middle" class="small">Same action limits for all methods</text>
+
+  <path d="M1300 520 H1350" class="arrow"/>
+
+  <!-- EVALUATION -->
+  <rect x="1360" y="355" width="260" height="330" rx="18" fill="#fff1f2" stroke="#b43a3a" stroke-width="3"/>
+  <text x="1490" y="394" text-anchor="middle" class="box-title" fill="#9f1239">Shared Evaluation</text>
+  <text x="1490" y="425" text-anchor="middle" class="small">Matched procedure · level · seed</text>
+  <line x1="1400" y1="445" x2="1580" y2="445" stroke="#fecdd3" stroke-width="2"/>
+  <text x="1410" y="480" class="box-body">✓ Task success rate</text>
+  <text x="1410" y="516" class="box-body">✓ Final-shape IoU</text>
+  <text x="1410" y="552" class="box-body">✓ Fold-line alignment</text>
+  <text x="1410" y="588" class="box-body">✓ Recovery after disturbance</text>
+  <text x="1410" y="624" class="box-body">✓ Failure category and timing</text>
+  <rect x="1411" y="645" width="158" height="25" rx="12" fill="#ffe4e6"/>
+  <text x="1490" y="663" text-anchor="middle" class="label" fill="#9f1239">L0–L3 generalization</text>
+
+  <path d="M1620 520 H1650" class="arrow"/>
+
+  <!-- OUTPUT -->
+  <rect x="1660" y="427" width="112" height="186" rx="17" fill="#f0fdf4" stroke="#238636" stroke-width="2.5"/>
+  <text x="1716" y="461" text-anchor="middle" class="box-title" fill="#166534">Output</text>
+  <text x="1716" y="497" text-anchor="middle" class="box-body">TrialRecord</text>
+  <text x="1716" y="529" text-anchor="middle" class="small">metrics</text>
+  <text x="1716" y="551" text-anchor="middle" class="small">video</text>
+  <text x="1716" y="573" text-anchor="middle" class="small">failure label</text>
+  <text x="1716" y="596" text-anchor="middle" class="small">comparison</text>
+
+  <!-- CLOSED LOOP -->
+  <path d="M1195 633 V842 H455 V665" class="feedback"/>
+  <rect x="681" y="824" width="320" height="34" rx="17" fill="#ffffff" stroke="#6f42c1" stroke-width="2"/>
+  <text x="841" y="847" text-anchor="middle" class="label" fill="#5b21b6">Closed-loop visual feedback · NO weight update</text>
+
+  <!-- LEGEND / TAKEAWAY -->
+  <rect x="245" y="900" width="360" height="58" rx="12" fill="#eef2ff" stroke="#173a7a" stroke-width="2"/>
+  <text x="425" y="935" text-anchor="middle" class="label" fill="#173a7a">Same demonstration + same initial state</text>
+
+  <rect x="625" y="900" width="360" height="58" rx="12" fill="#fff7ed" stroke="#d96b24" stroke-width="2"/>
+  <text x="805" y="925" text-anchor="middle" class="label" fill="#9a3412">Only the policy representation changes</text>
+  <text x="805" y="946" text-anchor="middle" class="tiny">DITTO · ACT · Diffusion · Hierarchical · World Model</text>
+
+  <rect x="1005" y="900" width="390" height="58" rx="12" fill="#f0fdf4" stroke="#238636" stroke-width="2"/>
+  <text x="1200" y="935" text-anchor="middle" class="label" fill="#166534">One shared harness makes the comparison valid</text>
+
+  <rect x="1420" y="900" width="320" height="58" rx="12" fill="#ffffff" stroke="#475569" stroke-width="2"/>
+  <line x1="1445" y1="922" x2="1500" y2="922" stroke="#111827" stroke-width="4" marker-end="url(#arrow)"/>
+  <text x="1515" y="927" class="tiny">forward flow</text>
+  <line x1="1445" y1="944" x2="1500" y2="944" stroke="#6f42c1" stroke-width="4" stroke-dasharray="8 6" marker-end="url(#arrow-purple)"/>
+  <text x="1515" y="949" class="tiny">visual feedback</text>
+</svg>

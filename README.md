@@ -19,6 +19,12 @@ Garment folding is the **testbed**, not the subject: cloth admits no canonical 6
 method can succeed by pose-conditioned trajectory replay. That makes folding a *fair* test of the
 claim rather than merely a hard task.
 
+## How it works
+
+![ZUPA workflow: offline development on the left, zero-update inference and shared evaluation on the right](docs/assets/zupa-workflow.svg)
+
+Everything left of the divide happens **before** testing, where weight updates are allowed. Everything right of it runs with **frozen weights** on a procedure the model has never seen: one demonstration in, identical observation and action limits for all five methods, one shared evaluation harness out.
+
 ## The five conditions
 
 | | Representation | Hypothesis under test | Owner |
