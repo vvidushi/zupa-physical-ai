@@ -1,0 +1,23 @@
+# Data is never committed. Manifests are.
+data/raw/
+data/interim/
+data/processed/
+!data/manifests/
+checkpoints/
+runs/
+wandb/
+*.ckpt
+*.pth
+*.zarr
+
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+
+.DS_Store
+.idea/
+.vscode/

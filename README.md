@@ -1,0 +1,112 @@
+# ZUPA — Zero-Update Procedure Acquisition
+
+*Learning Unseen Manipulation Procedures from a Single Human Video*
+
+**Team 4 · DATA 298A/298B · San José State University**
+Akotiya · Dugyala · Lad · Verma · Waghu
+
+---
+
+## What this is
+
+A robot is shown **one** human video of a folding procedure it has never seen. With its weights
+**frozen** — no gradient updates, no fine-tuning, no adapter fit — it must perform that procedure.
+
+We implement five policy representations and run them under identical data, embodiment, sensors,
+action limits, and evaluation, so that **architecture is the only free variable**.
+
+Garment folding is the **testbed**, not the subject: cloth admits no canonical 6-DoF pose, so no
+method can succeed by pose-conditioned trajectory replay. That makes folding a *fair* test of the
+claim rather than merely a hard task.
+
+## The five conditions
+
+| | Representation | Hypothesis under test | Owner |
+|---|---|---|---|
+| **Baseline — DITTO** | object-motion trajectory | does trajectory-level transfer survive a deformable object? | R2 |
+| **Model 1 — ACT/VLA** | direct action chunks | can end-to-end prediction execute a new procedure? | R2 |
+| **Model 2 — Diffusion** | distribution over trajectories | does multimodal generation help when many motions are valid? | R3 |
+| **Model 3 — Hierarchical** | semantic DSL subgoals | does intent decomposition generalize to unseen procedures? | R4 |
+| **Model 4 — World model + MPC** | predicted cloth states | does predictive replanning improve robustness and recovery? | R5 |
+
+The baseline is **not** one of the four models.
+
+## The rule that defines the project
+
+> Exactly one demonstration at inference time. The demo may condition perception, planning, and
+> action generation — it may **never** produce a gradient update for the test procedure.
+
+This is enforced in code: `zupa.interfaces.loaders.assert_not_heldout` raises if a held-out
+procedure is requested for a training split.
+
+## Quickstart
+
+```bash
+git clone https://github.com/vvidushi/zupa-physical-ai.git
+cd zupa-physical-ai
+conda env create -f environment.yml && conda activate zupa
+make install
+make test
+make smoke      # Gate 1 — currently fails by design, see docs/WORKFLOW.md
+```
+
+## Layout
+
+```
+configs/            experiment + model configs; splits.yaml is FROZEN
+zupa/
+  interfaces/       schema.py, loaders.py, constants.py  <- the data contract
+  perception/       masks, landmarks, contact/stage
+  envs/             SoftGym wrappers, garment scenes
+  models/           ditto, m1_act, m2_diffusion, m3_hier, m4_wm
+  skills/           grasp, fold, smooth, release
+  eval/             harness, metrics, perturbations, statistics
+scripts/            ingest_*.py, smoke_test.py, run_eval.py
+docs/               WORKFLOW.md (the full plan), PREDICTIONS.md
+```
+
+## Ground rules
+
+1. **No model code before `interfaces/schema.py` is merged.** If two people build against
+   different observation or action formats, the comparison is meaningless and the project
+   premise collapses.
+2. **`configs/splits.yaml` is frozen.** The three held-out procedures are not looked at, not
+   debugged against, and not plotted until 298B Phase 7.
+3. **The evaluation harness is built before the models**, so it is structurally hard to tune
+   against the test set.
+4. **Data is never committed.** `data/manifests/` holds file lists, checksums, licenses, and
+   acquisition dates.
+
+## Baseline reference
+
+Heppert, N., Argus, M., Welschehold, T., Brox, T., & Valada, A. (2024).
+*DITTO: Demonstration Imitation by Trajectory Transformation.* arXiv:2403.15203v2.
+
+Reproduction target — **Table II**, relative trajectory pose errors:
+
+| Corresp. | Detection | Rot [rad] | Trans [m] |
+|---|---|---|---|
+| **LoFTR** | **–** | **0.2226** | **0.0387** |
+| RAFT | – | 0.2243 | 0.0401 |
+
+Note: DITTO reports **no quantitative task-success rates** — Section IV-D is qualitative prose.
+Our garment success numbers for DITTO are therefore a contribution, not only a reproduction.
+
+## Plan
+
+See **[docs/WORKFLOW.md](docs/WORKFLOW.md)** for the full phased plan, data-loading pipeline,
+diagrams, gates, and timeline.
+
+| Phase | When | Outcome |
+|---|---|---|
+| 0 Unblock | Week 1 | repo, env, Linear, hardware go/no-go |
+| 1 Interfaces + sim | Weeks 1–3 | data contract, success function, SoftGym, eval harness → **Gate 1** |
+| 2 Data | Weeks 2–6 | Flat'n'Fold, FoldDemo-60, ~2500 SoftGym episodes |
+| 3 Baseline | Weeks 3–6 | DITTO Table II reproduced, cloth failures attributed → **Gate 3** |
+| 4 Models | Weeks 5–9 | Model 1 complete; Models 2–4 prototyped |
+| 5 Close-out | Weeks 9–10 | L0 fold in simulation, 298A report |
+| 6–9 | 298B | complete M2–M4, L0–L3 comparison, perturbations, failure taxonomy |
+
+## License
+
+TODO — agree as a team before the first public release.

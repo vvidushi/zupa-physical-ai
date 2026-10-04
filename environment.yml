@@ -1,0 +1,12 @@
+# Phase 0.2. Pin everything. A teammate must rebuild this from scratch in <30 min.
+name: zupa
+channels: [pytorch, nvidia, conda-forge]
+dependencies:
+  - python=3.10
+  - pip
+  # TODO(Phase 0.2): pin exact CUDA / torch versions once the lab GPU is confirmed
+  # - pytorch=2.*
+  # - pytorch-cuda=12.1
+  - pip:
+      - -e .
+      # TODO(Phase 0.2): lerobot, diffusers, transformers, peft -- pinned

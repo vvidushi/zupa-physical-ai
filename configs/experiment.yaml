@@ -1,0 +1,17 @@
+# Shared experimental constants. Changing any of these voids prior TrialRecords.
+seeds: [0, 1, 2]
+trials_per_condition: 10
+levels: [L0, L1, L2, L3]
+max_steps: 200
+
+perturbations:
+  - grasp_slip
+  - cloth_displacement
+  - partial_fold_reversal
+  - fabric_bunching
+  - landmark_occlusion
+
+statistics:
+  bootstrap_resamples: 10000
+  ci: 0.95
+  paired: true

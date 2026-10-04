@@ -1,0 +1,22 @@
+# FROZEN at the end of Phase 1. Do not open this file again until 298B Phase 7.
+#
+# The held-out procedures are not looked at, not debugged against, and not
+# plotted until the single main-comparison run. zupa.interfaces.loaders
+# enforces this at load time.
+
+dev:
+  - fold_towel_half
+  - fold_towel_quarters
+  - fold_tshirt_basic
+  - fold_tshirt_sleeves_in
+  - fold_pants_half
+  - fold_longsleeve_basic
+  - fold_napkin_triangle
+
+heldout:
+  - fold_tshirt_military      # L3 procedural generalization
+  - fold_hoodie_hood_tuck
+  - fold_shirt_retail_display
+
+frozen_on: null   # set to an ISO date when committed
+frozen_by: null
