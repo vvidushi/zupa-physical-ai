@@ -1,5 +1,13 @@
 from zupa.interfaces.schema import (
-    Action, Demo, Episode, Landmark, Level, Obs, Perturbation, Step, TrialRecord,
+    Action,
+    Demo,
+    Episode,
+    Landmark,
+    Level,
+    Obs,
+    Perturbation,
+    Step,
+    TrialRecord,
 )
 
 __all__ = [

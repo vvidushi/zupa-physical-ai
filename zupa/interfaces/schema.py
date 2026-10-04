@@ -6,7 +6,7 @@ merged and Gate 1 passes.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Literal, Optional
+from typing import Literal
 
 import numpy as np
 
@@ -62,7 +62,7 @@ class Demo:
     take: int
     frames: list[Obs]             # length == DEMO_FRAMES
     source: str                   # "folddemo60" | "vrfolding" | "flatnfold"
-    garment_id: Optional[str] = None
+    garment_id: str | None = None
 
 
 @dataclass
@@ -104,12 +104,12 @@ class TrialRecord:
     procedure_id: str
     level: Level
     seed: int
-    perturbation: Optional[Perturbation]
+    perturbation: Perturbation | None
 
     steps: list[Step] = field(default_factory=list)
-    success: Optional[bool] = None
-    final_iou: Optional[float] = None
-    landmark_error: Optional[float] = None
+    success: bool | None = None
+    final_iou: float | None = None
+    landmark_error: float | None = None
 
     wall_time_s: float = 0.0
     action_count: int = 0
@@ -117,7 +117,7 @@ class TrialRecord:
     regrasp_count: int = 0
 
     # Filled during Phase 9 failure taxonomy. Left empty by the harness.
-    failure_label: Optional[str] = None
-    failure_stage: Optional[str] = None
+    failure_label: str | None = None
+    failure_stage: str | None = None
     recovery_attempted: bool = False
     recovery_succeeded: bool = False

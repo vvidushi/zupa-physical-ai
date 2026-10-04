@@ -2,7 +2,10 @@
 import pytest
 
 from zupa.interfaces.loaders import (
-    HeldOutLeakError, assert_not_heldout, dev_procedures, heldout_procedures,
+    HeldOutLeakError,
+    assert_not_heldout,
+    dev_procedures,
+    heldout_procedures,
 )
 
 

@@ -8,8 +8,8 @@ Rule 3: caches are content-addressed, so changing preprocessing changes the key.
 """
 from __future__ import annotations
 
+from collections.abc import Iterable, Iterator
 from pathlib import Path
-from typing import Iterable, Iterator
 
 import yaml
 

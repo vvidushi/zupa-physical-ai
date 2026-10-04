@@ -9,5 +9,6 @@ jobs:
         with:
           python-version: "3.10"
       - run: pip install -e ".[dev]"
-      - run: ruff check zupa tests
+      # Tests first: a style nit must not mask a real failure.
       - run: pytest -q
+      - run: ruff check zupa tests scripts

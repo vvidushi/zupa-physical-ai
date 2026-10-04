@@ -4,8 +4,6 @@ Owner: R2 · Workflow phase: Phase 3
 """
 from __future__ import annotations
 
-from typing import Optional
-
 from zupa.interfaces.schema import Action, Demo, Obs
 from zupa.models.base import ZeroUpdatePolicy
 
@@ -16,5 +14,5 @@ class DittoBaseline(ZeroUpdatePolicy):
     def reset(self, demo: Demo) -> None:
         raise NotImplementedError("Phase 3")
 
-    def act(self, obs: Obs) -> Optional[Action]:
+    def act(self, obs: Obs) -> Action | None:
         raise NotImplementedError("Phase 3")

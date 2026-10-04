@@ -6,7 +6,6 @@ must not perform a gradient step, a fine-tune, or an adapter fit.
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
-from typing import Optional
 
 from zupa.interfaces.schema import Action, Demo, Obs
 
@@ -19,7 +18,7 @@ class ZeroUpdatePolicy(ABC):
         """Condition on the single demonstration. No weight updates."""
 
     @abstractmethod
-    def act(self, obs: Obs) -> Optional[Action]:
+    def act(self, obs: Obs) -> Action | None:
         """Return the next action, or None when finished."""
 
     def replan_count(self) -> int:

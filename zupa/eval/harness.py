@@ -9,7 +9,7 @@ Two reasons:
 from __future__ import annotations
 
 import time
-from typing import Optional, Protocol
+from typing import Protocol
 
 from zupa.eval.metrics import FoldTemplate, mask_iou, max_landmark_error, success
 from zupa.interfaces.schema import Demo, Level, Obs, Perturbation, Step, TrialRecord
@@ -37,7 +37,7 @@ def run_trial(
     level: Level,
     seed: int,
     template: FoldTemplate,
-    perturbation: Optional[Perturbation] = None,
+    perturbation: Perturbation | None = None,
     max_steps: int = 200,
 ) -> TrialRecord:
     rec = TrialRecord(
