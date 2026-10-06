@@ -22,7 +22,7 @@
 
 | Section | Done when |
 |---|---|
-| Pipeline demo with the ISA | The right data source is identified. Data is extracted and cleaned. EDA is performed, and the result is shown to the ISA. Notebook: `01_pipeline_demo.ipynb`. |
+| Pipeline demo with the ISA | The right data source is identified. Data is extracted and cleaned. EDA is performed, and the result is shown to the ISA. Pipeline: `wrk_1/pipeline`. Stored sample: `wrk_1/data`. Presentation notebook: `wrk_1/demo_wrkbook1.ipynb`. |
 | Abstract presentation | Abstract presentation with the professor. |
 | 1.1 Project background and executive summary | Background, needs, importance, target problem, motivations, and goals. Approaches and methods. Expected contributions and applications. |
 | 1.2 Project requirements | Testable, measurable functional requirements. Testable, measurable AI-powered requirements. Data requirements. |
