@@ -2,6 +2,8 @@
 data/raw/
 data/interim/
 data/processed/
+wrk_1/data
+vid/media/
 !data/manifests/
 checkpoints/
 runs/
