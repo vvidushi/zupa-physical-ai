@@ -20,7 +20,7 @@ from __future__ import annotations
 from typing import Protocol, runtime_checkable
 
 from zupa.interfaces.schema import Demo
-from zupa.models.m3_hier.dsl import DSLProgram
+from zupa.models.m3_hier.dsl import DSLProgram, parse_program
 
 
 @runtime_checkable
@@ -65,14 +65,50 @@ class VLMSubgoalEmitter:
     def __init__(self, checkpoint: str | None = None, lora: str | None = None):
         self.checkpoint = checkpoint
         self.lora = lora
-        self._model = None  # loaded lazily when the checkpoint is wired
+        self._model = None      # loaded lazily on first emit
+        self._processor = None
 
     def emit(self, demo: Demo) -> DSLProgram:
-        raise NotImplementedError(
-            "VLMSubgoalEmitter needs the Qwen2.5-VL checkpoint + trained LoRA "
-            "adapter (WORKFLOW §4.3.3, 298B). Until then use ScriptedSubgoalEmitter. "
-            "Intended path: frames -> prompt -> decode -> parser.parse_sentence -> "
-            "DSLProgram.validate()."
+        if self.checkpoint is None:
+            raise NotImplementedError(
+                "VLMSubgoalEmitter needs the Qwen2.5-VL base checkpoint + trained "
+                "LoRA adapter (train with scripts/train_m3_lora.py; WORKFLOW §4.3.3). "
+                "Pass checkpoint=... (and lora=...), or use ScriptedSubgoalEmitter."
+            )
+        raw = self._generate(demo)        # frames + prompt -> raw DSL text
+        return parse_program(raw)          # parse + validate; raises on bad output
+
+    def _generate(self, demo: Demo) -> str:
+        """Load the VLM (+LoRA) once and decode demo frames to DSL text.
+
+        The frame->processor wiring is the remaining vision-channel step
+        (vlm_dataset.frames_for); the model/adapter loading and decode contract
+        are in place so wiring frames is the only change needed to go live.
+        """
+        try:
+            import torch
+            from transformers import AutoModelForVision2Seq, AutoProcessor
+        except ImportError as e:  # pragma: no cover - env-dependent
+            raise RuntimeError(
+                f"VLM deps missing ({e}); install torch + transformers (+peft)."
+            ) from e
+
+        from zupa.models.m3_hier.vlm_dataset import PROMPT
+
+        if self._model is None:  # pragma: no cover - requires weights
+            self._processor = AutoProcessor.from_pretrained(self.checkpoint)
+            model = AutoModelForVision2Seq.from_pretrained(
+                self.checkpoint, torch_dtype="auto"
+            )
+            if self.lora is not None:
+                from peft import PeftModel
+                model = PeftModel.from_pretrained(model, self.lora)
+            self._model = model.eval()
+
+        raise RuntimeError(  # pragma: no cover
+            "Frame->processor wiring pending (vlm_dataset.frames_for): base model "
+            "and LoRA load is implemented; attach demo.frames to the processor to "
+            f"decode. prompt=\n{PROMPT}"
         )
 
 

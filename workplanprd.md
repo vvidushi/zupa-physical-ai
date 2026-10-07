@@ -80,7 +80,7 @@ Dates anchored to WORKFLOW (298A: Oct 4 → ~Dec 12).
 
 ### Weeks 5–8 — Freeze + VLM prototype
 - [ ] **E1c** **Freeze the grammar** (Week 8 handoff). Tag it; no edits in 298B without a version bump.
-- [ ] **E4** Qwen2.5-VL + LoRA: demo video → ordered subgoals; validate it emits **valid DSL for ≥1 dev procedure**.
+- [~] **E4** Qwen2.5-VL + LoRA scaffold built: canonical DSL text serde (`dsl.to_text`/`parse_program`), SFT dataset builder (`vlm_dataset.py`), training skeleton (`scripts/train_m3_lora.py`, `--dry-run` works), `VLMSubgoalEmitter` consumes a trained adapter. **Remaining:** attach demo frames (vision channel), run on GPU, show valid DSL for ≥1 dev procedure.
 - [ ] **E5 (start)** Embodiment grounding stub: DSL arg → landmark `xyz` → `Action` delta.
 - [ ] Fill `HierarchicalDSLPolicy.reset()` / `.act()` in `m3_hier/policy.py` (currently `NotImplementedError`).
 
