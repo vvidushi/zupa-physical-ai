@@ -15,7 +15,9 @@ Team documents for ZUPA (DATA 298A/298B, Team 4).
 | File | Section | Owner |
 |---|---|---|
 | `ZUPA_1.2_Requirements.md` / `.docx` | 1.2 Project Requirements — 31 requirements with thresholds, verification methods and traceability | Vidushi |
+| `ZUPA_1.4_Technology_Survey.md` / `.docx` | 1.4 Technology & Solution Survey — tools/frameworks compared on licence, maturity, cost, fit | Zoheb |
 | `ZUPA_2.2_Methodology.md` / `.docx` | 2.2 Development Methodology — CRISP-DM mapped onto our phases | Vidushi |
+| `ZUPA_2.4_Resource_Plan.md` / `.docx` | 2.4 Resource Plan & Costs — live-priced cost table + GPU-hour re-budget | Zoheb |
 | `ZUPA_Workbook1_Plan.md` | Rubric breakdown: where the 15 points are, what each criterion needs | — |
 | `ZUPA_Workbook1_Sprint.md` | 4-day sprint to the 7 Oct deadline, day by day | — |
 | `ZUPA_Workbook1_Progress.md` / `.docx` | Stream E (Model 3) progress and remaining jobs — E1–E5 status, code/tests, engineering | Zoheb |
