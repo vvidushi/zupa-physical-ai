@@ -24,7 +24,7 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO_ROOT))
 
-from zupa.models.m3_hier.bifold import sha256_of  # noqa: E402
+from zupa.models.m3_hier.bifold import sha256_of
 
 RAW = REPO_ROOT / "data" / "raw" / "bifold"
 PAPER = "https://arxiv.org/abs/2501.16458"

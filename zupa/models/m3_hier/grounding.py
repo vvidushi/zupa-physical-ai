@@ -14,7 +14,7 @@ from __future__ import annotations
 from zupa.models.m3_hier.dsl import Fold, Grasp, Operation, Release, Smooth
 from zupa.skills import FoldSkill, GraspSkill, ReleaseSkill, Skill, SmoothSkill, clip_step
 
-__all__ = ["skill_for", "clip_step"]
+__all__ = ["clip_step", "skill_for"]
 
 
 def skill_for(op: Operation) -> Skill:
