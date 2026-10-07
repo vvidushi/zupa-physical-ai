@@ -13,8 +13,9 @@ prompt below with no image) is the fallback used to validate the plumbing.
 from __future__ import annotations
 
 import json
+from collections.abc import Callable
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any
 
 from zupa.interfaces.constants import LANDMARK_NAMES
 from zupa.interfaces.loaders import load_dsl_pairs

@@ -28,7 +28,7 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO_ROOT))
 
-from zupa.models.m3_hier.vlm_dataset import build_examples, write_sft_jsonl  # noqa: E402
+from zupa.models.m3_hier.vlm_dataset import build_examples, write_sft_jsonl
 
 SFT_OUT = REPO_ROOT / "data" / "processed" / "dsl" / "m3_sft.jsonl"
 ADAPTER_OUT = REPO_ROOT / "checkpoints" / "m3_lora"
@@ -36,9 +36,11 @@ ADAPTER_OUT = REPO_ROOT / "checkpoints" / "m3_lora"
 DEFAULT_MODEL = "Qwen/Qwen2.5-VL-7B-Instruct"
 
 # LoRA hyperparameters (starting point; tune against held-out parse accuracy).
-LORA = dict(r=16, lora_alpha=32, lora_dropout=0.05, bias="none",
-            target_modules=["q_proj", "k_proj", "v_proj", "o_proj",
-                            "gate_proj", "up_proj", "down_proj"])
+LORA = {
+    "r": 16, "lora_alpha": 32, "lora_dropout": 0.05, "bias": "none",
+    "target_modules": ["q_proj", "k_proj", "v_proj", "o_proj",
+                       "gate_proj", "up_proj", "down_proj"],
+}
 
 
 def do_dry_run(split: str) -> int:
@@ -60,11 +62,11 @@ def do_train(args: argparse.Namespace) -> int:
         from datasets import Dataset
         from peft import LoraConfig, get_peft_model
         from transformers import (
+            AutoModelForVision2Seq,
             AutoProcessor,
             Trainer,
             TrainingArguments,
         )
-        from transformers import AutoModelForVision2Seq
     except ImportError as e:
         print(
             f"ERROR: training deps missing ({e}). Install torch, transformers, "

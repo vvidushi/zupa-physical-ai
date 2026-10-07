@@ -134,7 +134,15 @@ COMPOSITIONS: dict[str, tuple[str, ...]] = {
 
 
 __all__ = [
-    "Hand", "Skill", "PRIMITIVES", "COMPOSITIONS",
-    "GraspSkill", "FoldSkill", "SmoothSkill", "ReleaseSkill",
-    "resolve_point", "visible_centroid", "clip_step",
+    "COMPOSITIONS",
+    "PRIMITIVES",
+    "FoldSkill",
+    "GraspSkill",
+    "Hand",
+    "ReleaseSkill",
+    "Skill",
+    "SmoothSkill",
+    "clip_step",
+    "resolve_point",
+    "visible_centroid",
 ]

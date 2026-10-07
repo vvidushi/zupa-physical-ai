@@ -155,6 +155,9 @@ def sha256_of(path: Path) -> str:
 
 
 __all__ = [
-    "COMMON_TEXT_FIELDS", "COMMON_SEGMENT_FIELDS",
-    "normalize_record", "load_bifold", "sha256_of",
+    "COMMON_SEGMENT_FIELDS",
+    "COMMON_TEXT_FIELDS",
+    "load_bifold",
+    "normalize_record",
+    "sha256_of",
 ]

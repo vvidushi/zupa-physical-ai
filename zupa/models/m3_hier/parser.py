@@ -249,4 +249,4 @@ def parse_rate(sentences: list[str]) -> tuple[float, list[ParseResult]]:
     return parsed / len(results), results
 
 
-__all__ = ["ParseResult", "parse_sentence", "parse_rate", "DEFAULT_HAND"]
+__all__ = ["DEFAULT_HAND", "ParseResult", "parse_rate", "parse_sentence"]

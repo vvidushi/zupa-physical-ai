@@ -13,7 +13,14 @@ from zupa.skills.primitives import (
 )
 
 __all__ = [
-    "Skill", "PRIMITIVES", "COMPOSITIONS",
-    "GraspSkill", "FoldSkill", "SmoothSkill", "ReleaseSkill",
-    "resolve_point", "visible_centroid", "clip_step",
+    "COMPOSITIONS",
+    "PRIMITIVES",
+    "FoldSkill",
+    "GraspSkill",
+    "ReleaseSkill",
+    "Skill",
+    "SmoothSkill",
+    "clip_step",
+    "resolve_point",
+    "visible_centroid",
 ]
