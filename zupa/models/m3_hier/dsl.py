@@ -242,7 +242,16 @@ def parse_program(text: str) -> DSLProgram:
 
 
 __all__ = [
-    "Hand", "Operator", "OPERATORS", "REGION_WHOLE",
-    "Grasp", "Fold", "Smooth", "Release", "Operation",
-    "DSLProgram", "DSLValidationError", "parse_program",
+    "OPERATORS",
+    "REGION_WHOLE",
+    "DSLProgram",
+    "DSLValidationError",
+    "Fold",
+    "Grasp",
+    "Hand",
+    "Operation",
+    "Operator",
+    "Release",
+    "Smooth",
+    "parse_program",
 ]

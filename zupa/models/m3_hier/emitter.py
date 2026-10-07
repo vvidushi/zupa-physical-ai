@@ -39,7 +39,7 @@ class ScriptedSubgoalEmitter:
 
     def __init__(self, programs: dict[str, DSLProgram]):
         # Validate up front: a scripted plan must be in-vocabulary.
-        for pid, prog in programs.items():
+        for prog in programs.values():
             prog.validate()
         self._programs = dict(programs)
 
@@ -86,7 +86,6 @@ class VLMSubgoalEmitter:
         are in place so wiring frames is the only change needed to go live.
         """
         try:
-            import torch
             from transformers import AutoModelForVision2Seq, AutoProcessor
         except ImportError as e:  # pragma: no cover - env-dependent
             raise RuntimeError(
@@ -112,4 +111,4 @@ class VLMSubgoalEmitter:
         )
 
 
-__all__ = ["SubgoalEmitter", "ScriptedSubgoalEmitter", "VLMSubgoalEmitter"]
+__all__ = ["ScriptedSubgoalEmitter", "SubgoalEmitter", "VLMSubgoalEmitter"]

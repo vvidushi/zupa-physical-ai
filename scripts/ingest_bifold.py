@@ -26,14 +26,14 @@ from __future__ import annotations
 import argparse
 import json
 import sys
-from datetime import date
+from datetime import datetime, timezone
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO_ROOT))  # runnable without `pip install -e .`
 
-from zupa.models.m3_hier.bifold import load_bifold, sha256_of  # noqa: E402
-from zupa.models.m3_hier.parser import parse_sentence  # noqa: E402
+from zupa.models.m3_hier.bifold import load_bifold, sha256_of
+from zupa.models.m3_hier.parser import parse_sentence
 
 DSL_OUT = REPO_ROOT / "data" / "processed" / "dsl"
 MANIFEST = REPO_ROOT / "data" / "manifests" / "bifold.json"
@@ -92,13 +92,12 @@ def _write_outputs(pairs: list[dict], stats: dict, source: str, checksum: str | 
 
     out_file = DSL_OUT / "bifold.jsonl"
     with open(out_file, "w") as f:
-        for pair in pairs:
-            f.write(json.dumps(pair) + "\n")
+        f.writelines(json.dumps(pair) + "\n" for pair in pairs)
 
     manifest = {
         "source": source,
         "sha256": checksum,
-        "date_obtained": date.today().isoformat(),
+        "date_obtained": datetime.now(tz=timezone.utc).date().isoformat(),
         "produced_file": str(out_file.relative_to(REPO_ROOT)),
         "stats": {k: v for k, v in stats.items() if k != "rejections"},
     }
