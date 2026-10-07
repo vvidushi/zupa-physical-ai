@@ -66,5 +66,31 @@ def load_episodes(split: str, procedures: list[str] | None = None) -> Iterator[E
 
 
 def load_dsl_pairs(split: str) -> Iterator[tuple]:
-    """(video segment, subgoal sequence) pairs for Model 3. Phase 4.3."""
-    raise NotImplementedError("Phase 4.3: implement after the BiFold parser")
+    """(video segment, subgoal sequence) pairs for Model 3. Phase 4.3.
+
+    Reads the jsonl emitted by ``scripts/ingest_bifold.py`` (data/processed/dsl/).
+    Yields ``(segment, subgoals)`` where ``subgoals`` is the serialized DSL
+    program (list of op dicts, round-trippable via ``DSLProgram.from_dicts``).
+
+    BiFold has no held-out procedures of its own, but the guard is still called
+    so this loader obeys the same zero-update contract as the others if a
+    procedure_id is ever attached to a pair.
+    """
+    import json
+
+    dsl_dir = PROCESSED / "dsl"
+    if not dsl_dir.exists():
+        raise FileNotFoundError(
+            f"{dsl_dir} missing. Run: python scripts/ingest_bifold.py --self-test"
+        )
+    for path in sorted(dsl_dir.glob("*.jsonl")):
+        with open(path) as f:
+            for line in f:
+                line = line.strip()
+                if not line:
+                    continue
+                pair = json.loads(line)
+                proc = pair.get("procedure_id")
+                if proc is not None:
+                    assert_not_heldout([proc], split)
+                yield pair.get("segment"), pair.get("subgoals")
