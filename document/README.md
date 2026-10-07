@@ -18,6 +18,7 @@ Team documents for ZUPA (DATA 298A/298B, Team 4).
 | `ZUPA_2.2_Methodology.md` / `.docx` | 2.2 Development Methodology — CRISP-DM mapped onto our phases | Vidushi |
 | `ZUPA_Workbook1_Plan.md` | Rubric breakdown: where the 15 points are, what each criterion needs | — |
 | `ZUPA_Workbook1_Sprint.md` | 4-day sprint to the 7 Oct deadline, day by day | — |
+| `ZUPA_Workbook1_Progress.md` / `.docx` | Stream E (Model 3) progress and remaining jobs — E1–E5 status, code/tests, engineering | Zoheb |
 
 The `.md` file is the source of truth; the `.docx` is generated from it. Edit the markdown
 and regenerate rather than hand-patching Word, or the two drift apart.
