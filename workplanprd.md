@@ -67,7 +67,7 @@ Dates anchored to WORKFLOW (298A: Oct 4 → ~Dec 12).
   (`grasp/fold/smooth/release`) as the verb set; args typed over `LANDMARK_NAMES`,
   `fold_line_*`, and `Level` (L0–L3).
 - [ ] **E1b** Write the grammar as an EBNF + a `pydantic`/`dataclass` AST in `zupa/models/m3_hier/dsl.py`.
-- [ ] **E3** Define the 4 skill primitives in `zupa/skills/` (signatures only; impl can follow).
+- [x] **E3** 4 skill primitives in `zupa/skills/` (`grasp/fold/smooth/release`); `pull/align/regrasp` documented as `COMPOSITIONS`. DSL→skill binding in `m3_hier/grounding.py`.
 - [ ] Confirm the DSL landmark vocab matches `constants.LANDMARK_NAMES` exactly (no drift).
 
 ### Weeks 2–4 — BiFold ingest + parser

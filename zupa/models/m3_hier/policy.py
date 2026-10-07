@@ -25,7 +25,7 @@ from zupa.interfaces.schema import Action, Demo, Obs
 from zupa.models.base import ZeroUpdatePolicy
 from zupa.models.m3_hier.dsl import DSLProgram, Operation
 from zupa.models.m3_hier.emitter import ScriptedSubgoalEmitter, SubgoalEmitter
-from zupa.models.m3_hier.grounding import clip_step, op_target, terminal_gripper
+from zupa.models.m3_hier.grounding import clip_step, skill_for
 
 
 class HierarchicalDSLPolicy(ZeroUpdatePolicy):
@@ -70,20 +70,21 @@ class HierarchicalDSLPolicy(ZeroUpdatePolicy):
             return None  # plan complete
 
         op = self._ops[self._idx]
-        target = op_target(op, obs)
+        skill = skill_for(op)
+        target = skill.target(obs)
 
-        # No-motion op (release) or an unresolvable target (occluded / not yet
+        # No-motion skill (release) or an unresolvable target (occluded / not yet
         # groundable): apply the terminal gripper and advance. The prototype
         # skips unresolved motion targets; 298B adds re-detection / waiting.
         if target is None:
-            self._gripper = terminal_gripper(op)
+            self._gripper = skill.terminal_gripper
             self._advance()
             return Action(d_pos=np.zeros(3), d_rot=np.zeros(3), gripper=self._gripper)
 
         delta = target - self._ee_pos
         if float(np.linalg.norm(delta)) <= self.reach_tol:
             # Reached: apply the terminal gripper and advance; emit a settle step.
-            self._gripper = terminal_gripper(op)
+            self._gripper = skill.terminal_gripper
             self._advance()
             return Action(d_pos=np.zeros(3), d_rot=np.zeros(3), gripper=self._gripper)
 
