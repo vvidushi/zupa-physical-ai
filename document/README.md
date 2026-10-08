@@ -25,7 +25,9 @@ Team documents for ZUPA (DATA 298A/298B, Team 4).
 | `ZUPA_2.4_Resource_Plan.md` / `.docx` | 2.4 Resource Plan & Costs — live-priced cost table + GPU-hour re-budget | Zoheb |
 | `ZUPA_2.5_Schedule.md` / `.docx` | 2.5 Schedule — Gantt (tasks/owner/status) + PERT (dependencies, critical path) | Zoheb |
 | `ZUPA_References_IEEE.md` / `.docx` | References in IEEE format; 3 citation errors verified/fixed | Zoheb |
-| `ZUPA_Abstract_Presentation_Deck.md` / `.pptx` | 8-slide abstract presentation deck | Zoheb |
+| `ZUPA_Abstract_Presentation.pptx` | Designed 10-slide abstract deck (native PowerPoint, clean-academic, 16:9) | Zoheb |
+| `abstract_deck_web/index.html` | Abstract deck as a Swiss-style single-HTML web presentation (presenter mode, 10 slides) | Zoheb |
+| `ZUPA_Abstract_Presentation_Deck.md` / `.pptx` | Earlier plain 8-slide deck (pandoc) — superseded by the designed decks above | Zoheb |
 | `ZUPA_Workbook1_Plan.md` | Rubric breakdown: where the 15 points are, what each criterion needs | — |
 | `ZUPA_Workbook1_Sprint.md` | 4-day sprint to the 7 Oct deadline, day by day | — |
 | `ZUPA_Workbook1_Progress.md` / `.docx` | Stream E (Model 3) progress and remaining jobs — E1–E5 status, code/tests, engineering | Zoheb |
