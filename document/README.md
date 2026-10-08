@@ -16,8 +16,12 @@ Team documents for ZUPA (DATA 298A/298B, Team 4).
 |---|---|---|
 | `ZUPA_1.2_Requirements.md` / `.docx` | 1.2 Project Requirements — 31 requirements with thresholds, verification methods and traceability | Vidushi |
 | `ZUPA_1.4_Technology_Survey.md` / `.docx` | 1.4 Technology & Solution Survey — tools/frameworks compared on licence, maturity, cost, fit | Zoheb |
+| `ZUPA_1.5_Literature_Survey.md` / `.docx` | 1.5 Literature Survey — five policy families + protocol, classification/contribution/limitation + comparison | Sujith (draft: Zoheb) |
 | `ZUPA_2.2_Methodology.md` / `.docx` | 2.2 Development Methodology — CRISP-DM mapped onto our phases | Vidushi |
 | `ZUPA_2.4_Resource_Plan.md` / `.docx` | 2.4 Resource Plan & Costs — live-priced cost table + GPU-hour re-budget | Zoheb |
+| `ZUPA_2.5_Schedule.md` / `.docx` | 2.5 Schedule — Gantt (tasks/owner/status) + PERT (dependencies, critical path) | Zoheb |
+| `ZUPA_References_IEEE.md` / `.docx` | References in IEEE format; 3 citation errors verified/fixed | Zoheb |
+| `ZUPA_Abstract_Presentation_Deck.md` / `.pptx` | 8-slide abstract presentation deck | Zoheb |
 | `ZUPA_Workbook1_Plan.md` | Rubric breakdown: where the 15 points are, what each criterion needs | — |
 | `ZUPA_Workbook1_Sprint.md` | 4-day sprint to the 7 Oct deadline, day by day | — |
 | `ZUPA_Workbook1_Progress.md` / `.docx` | Stream E (Model 3) progress and remaining jobs — E1–E5 status, code/tests, engineering | Zoheb |
