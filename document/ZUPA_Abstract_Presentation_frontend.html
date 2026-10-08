@@ -95,6 +95,32 @@ img,video,canvas,svg{max-width:100%;max-height:100%}
 .edit-toggle.show,.edit-toggle.active{opacity:1;pointer-events:auto}
 .edit-toggle.active{background:var(--amber);color:#0b1220}
 [contenteditable="true"]{outline:2px dashed var(--cyan);outline-offset:4px;border-radius:4px}
+
+/* === ROBOT: animated bimanual cloth-folding cell (CSS-only, loops) === */
+.robot-wrap{position:relative;width:100%;max-width:720px;margin:0 auto}
+.robot-svg{width:100%;height:auto;overflow:visible;filter:drop-shadow(0 22px 54px rgba(0,0,0,.45))}
+.rb-frame{fill:none;stroke:rgba(141,160,184,.45);stroke-width:5;stroke-linecap:round}
+.rb-rail{fill:none;stroke:rgba(141,160,184,.3);stroke-width:4}
+.rb-rod{stroke:var(--muted);stroke-width:8;stroke-linecap:round}
+.rb-claw{fill:none;stroke:var(--amber);stroke-width:9;stroke-linecap:round}
+.rb-hub{fill:var(--amber)}
+.rb-table{fill:#1a2740;stroke:var(--line);stroke-width:2}
+.rb-cloth-a{fill:#2a3a57}.rb-cloth-b{fill:#39567f}
+.rb-cap{font-family:var(--font-mono);font-size:17px;letter-spacing:.16em;fill:var(--faint)}
+#rbScan{fill:var(--cyan)}
+#rbGripper{animation:rbpick 5.6s var(--ease) infinite}
+@keyframes rbpick{0%,100%{transform:translateY(0)}20%,30%{transform:translateY(118px)}44%,66%{transform:translateY(50px)}80%{transform:translateY(0)}}
+#rbClawL,#rbClawR{transform-box:fill-box;transform-origin:top center}
+#rbClawL{animation:rbcL 5.6s var(--ease) infinite}#rbClawR{animation:rbcR 5.6s var(--ease) infinite}
+@keyframes rbcL{0%,16%,80%,100%{transform:rotate(0)}26%,70%{transform:rotate(16deg)}}
+@keyframes rbcR{0%,16%,80%,100%{transform:rotate(0)}26%,70%{transform:rotate(-16deg)}}
+#rbFlap{transform-box:fill-box;transform-origin:left center;animation:rbfold 5.6s var(--ease) infinite}
+@keyframes rbfold{0%,32%{transform:scaleX(1)}56%,74%{transform:scaleX(-1)}94%,100%{transform:scaleX(1)}}
+#rbScan{animation:rbscan 3s linear infinite}
+@keyframes rbscan{0%{transform:translateY(0);opacity:0}12%{opacity:.55}88%{opacity:.55}100%{transform:translateY(300px);opacity:0}}
+.rb-led{fill:var(--cyan);animation:rbled 1.6s steps(2) infinite}
+@keyframes rbled{50%{opacity:.25}}
+@media (prefers-reduced-motion:reduce){#rbGripper,#rbClawL,#rbClawR,#rbFlap,#rbScan,.rb-led{animation:none}#rbFlap{transform:scaleX(-1)}}
 </style>
 </head>
 <body>
@@ -104,14 +130,44 @@ img,video,canvas,svg{max-width:100%;max-height:100%}
 
     <!-- === 01 COVER === -->
     <section class="slide active">
-      <div class="pad" style="display:flex;flex-direction:column;justify-content:center;gap:40px">
-        <div class="kicker reveal d1">Team 4 · DATA 298A/298B · San José State University</div>
-        <h1 class="cover-title reveal d2">ZUPA<span class="sub">Zero-Update Procedure Acquisition</span></h1>
-        <p class="s-sub reveal d3" style="font-size:30px;color:var(--text);max-width:1300px">Learning an unseen garment-folding procedure from <b style="color:var(--amber)">one</b> human video.</p>
-        <div class="pillars reveal d4">
-          <div class="pillar"><span class="tag">01</span><b>One demonstration</b><p>a single human video at inference</p></div>
-          <div class="pillar"><span class="tag">02</span><b>Frozen weights</b><p>no test-time update</p></div>
-          <div class="pillar"><span class="tag">03</span><b>Five matched conditions</b><p>one shared protocol</p></div>
+      <div class="pad" style="display:grid;grid-template-columns:1.04fr .96fr;align-items:center;gap:52px">
+        <div style="display:flex;flex-direction:column;gap:30px">
+          <div class="kicker reveal d1">Team 4 · DATA 298A/298B · San José State University</div>
+          <h1 class="cover-title reveal d2" style="font-size:138px">ZUPA<span class="sub" style="font-size:46px">Zero-Update Procedure Acquisition</span></h1>
+          <p class="s-sub reveal d3" style="font-size:27px;color:var(--text)">Learning an unseen garment-folding procedure from <b style="color:var(--amber)">one</b> human video.</p>
+          <div class="pillars reveal d4" style="gap:20px">
+            <div class="pillar"><span class="tag">01</span><b style="font-size:23px">One demonstration</b><p style="font-size:18px">a single human video</p></div>
+            <div class="pillar"><span class="tag">02</span><b style="font-size:23px">Frozen weights</b><p style="font-size:18px">no test-time update</p></div>
+            <div class="pillar"><span class="tag">03</span><b style="font-size:23px">Five conditions</b><p style="font-size:18px">one shared protocol</p></div>
+          </div>
+        </div>
+        <!-- Animated bimanual robot folding a cloth (CSS/SVG loop) -->
+        <div class="robot-wrap reveal d3">
+          <svg class="robot-svg" viewBox="0 0 680 560" role="img" aria-label="Animated bimanual robot folding a cloth">
+            <!-- gantry frame + carriage -->
+            <path class="rb-frame" d="M70 60 H610"/>
+            <path class="rb-rail" d="M100 60 V150 M580 60 V150 M120 150 H560"/>
+            <!-- simulation scan line -->
+            <rect id="rbScan" x="120" y="162" width="440" height="3" opacity="0"/>
+            <!-- gripper assembly (descends + pinches) -->
+            <g id="rbGripper">
+              <line class="rb-rod" x1="420" y1="150" x2="420" y2="286"/>
+              <circle class="rb-hub" cx="420" cy="150" r="10"/>
+              <rect class="rb-hub" x="396" y="282" width="48" height="16" rx="4"/>
+              <path id="rbClawL" class="rb-claw" d="M410 300 V330 L396 350"/>
+              <path id="rbClawR" class="rb-claw" d="M430 300 V330 L444 350"/>
+            </g>
+            <!-- work table -->
+            <rect class="rb-table" x="150" y="452" width="380" height="14" rx="3"/>
+            <path class="rb-rail" d="M184 466 V512 M496 466 V512"/>
+            <!-- cloth: fixed half + folding flap -->
+            <rect class="rb-cloth-a" x="300" y="408" width="80" height="44" rx="3"/>
+            <rect id="rbFlap" class="rb-cloth-b" x="380" y="408" width="80" height="44" rx="3"/>
+            <!-- status + caption -->
+            <circle class="rb-led" cx="596" cy="500" r="6"/>
+            <circle class="rb-led" cx="618" cy="500" r="6" style="animation-delay:.5s"/>
+            <text class="rb-cap" x="150" y="542">SIM · SOFTGYM · BIMANUAL FOLD</text>
+          </svg>
         </div>
       </div>
       <div class="foot"><span>Akotiya · Dugyala · Lad · Verma · Waghu</span><span class="pageno">October 2026 · <b>01</b>/10</span></div>
