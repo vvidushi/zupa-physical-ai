@@ -1289,11 +1289,11 @@
       <h2 class="h-xl" style="font-weight:200">Five conditions, one harness</h2>
     </div>
     <div class="cell-6" style="flex:1">
-      <div class="cell"><i data-lucide="git-branch"></i><span class="cell-num">01</span><h4>Baseline · DITTO</h4><p>Object-motion trajectory transfer.</p></div>
-      <div class="cell"><i data-lucide="boxes"></i><span class="cell-num">02</span><h4>Model 1 · ACT / VLA</h4><p>Direct action chunks.</p></div>
-      <div class="cell"><i data-lucide="waves"></i><span class="cell-num">03</span><h4>Model 2 · Diffusion</h4><p>A distribution over trajectories.</p></div>
-      <div class="cell"><i data-lucide="list-tree"></i><span class="cell-num">04</span><h4>Model 3 · Hierarchical</h4><p>VLM → DSL subgoals → skills.</p></div>
-      <div class="cell"><i data-lucide="globe"></i><span class="cell-num">05</span><h4>Model 4 · World model</h4><p>Predicted cloth states + MPC.</p></div>
+      <div class="cell"><i data-lucide="git-branch"></i><span class="cell-num">01</span><h4>Baseline · DITTO</h4><p>Trajectory transfer · target ≤ 0.245 rad.</p></div>
+      <div class="cell"><i data-lucide="boxes"></i><span class="cell-num">02</span><h4>Model 1 · ACT / VLA</h4><p>Action chunks · ≥ 90% pass the governor.</p></div>
+      <div class="cell"><i data-lucide="waves"></i><span class="cell-num">03</span><h4>Model 2 · Diffusion</h4><p>Multimodal · ≥ 90% valid samples.</p></div>
+      <div class="cell"><i data-lucide="list-tree"></i><span class="cell-num">04</span><h4>Model 3 · Hierarchical</h4><p>VLM → DSL → skills · ≥ 95% parse.</p></div>
+      <div class="cell"><i data-lucide="globe"></i><span class="cell-num">05</span><h4>Model 4 · World model</h4><p>Predicted states + MPC · ≤ 5% landmark.</p></div>
       <div class="cell"><i data-lucide="ruler"></i><span class="cell-num">06</span><h4>One harness</h4><p>Identical data, sensors, limits, eval.</p></div>
     </div>
   </div>
@@ -1318,19 +1318,19 @@
         <span class="t-cat">DATA</span>
         <h2 style="font-weight:200;font-size:min(4.2vw,7.4vh);line-height:1;letter-spacing:-.02em">FoldDemo-60<br>+ open sets</h2>
         <ul class="meta-list" style="margin-top:3vh">
-          <li>60 videos · 7 dev / 3 held-out</li>
-          <li>Flat'n'Fold · VR-Folding · BiFold</li>
-          <li>~2,500 SoftGym episodes</li>
+          <li>FoldDemo-60 · 60 videos · 7 dev / 3 held-out</li>
+          <li>Flat'n'Fold ~2 TB · VR-Folding 466 GiB</li>
+          <li>~2,500 SoftGym episodes (dev only)</li>
         </ul>
       </div>
       <span class="vrule"></span>
       <div class="duo-half" style="padding:5.6vh 3.2vw 4.4vh">
         <span class="t-cat">EVALUATION</span>
-        <h2 style="font-weight:200;font-size:min(4.2vw,7.4vh);line-height:1;letter-spacing:-.02em">The L0–L3<br>ladder</h2>
+        <h2 style="font-weight:200;font-size:min(4.2vw,7.4vh);line-height:1;letter-spacing:-.02em">≥ 80% L0,<br>then L0–L3</h2>
         <ul class="meta-list" style="margin-top:3vh">
+          <li>L3 · best &gt; DITTO on 3 held-out</li>
           <li>Matched (procedure, level, seed)</li>
-          <li>Task success rate</li>
-          <li>Final-shape IoU</li>
+          <li>95% CI · 3 seeds · task success + IoU</li>
         </ul>
       </div>
     </div>
@@ -1367,11 +1367,11 @@
       <h2 class="h-xl" style="font-weight:200">Oct → Dec, in five phases</h2>
     </div>
     <div class="timeline-v" style="flex:1">
-      <div class="tl-node"><div class="tl-axis"><span class="dot"></span></div><div class="tl-body"><span class="yr">WK 1</span><span class="multi">P0</span><p class="desc">Unblock — repo, env, data contract</p></div></div>
-      <div class="tl-node"><div class="tl-axis"><span class="dot"></span></div><div class="tl-body"><span class="yr">WK 3</span><span class="multi">P1</span><p class="desc">Interfaces + simulation · Gate 1</p></div></div>
-      <div class="tl-node"><div class="tl-axis"><span class="dot"></span></div><div class="tl-body"><span class="yr">WK 6</span><span class="multi">P2–3</span><p class="desc">Data + DITTO baseline · Gate 3</p></div></div>
-      <div class="tl-node"><div class="tl-axis"><span class="dot"></span></div><div class="tl-body"><span class="yr">WK 9</span><span class="multi">P4</span><p class="desc">Models — Model 1 must finish</p></div></div>
-      <div class="tl-node"><div class="tl-axis"><span class="dot"></span></div><div class="tl-body"><span class="yr">WK 10</span><span class="multi">P5</span><p class="desc">Close-out + 298A report</p></div></div>
+      <div class="tl-node"><div class="tl-axis"><span class="dot"></span></div><div class="tl-body"><span class="yr">OCT 9</span><span class="multi">done</span><p class="desc">Scope + literature — complete</p></div></div>
+      <div class="tl-node"><div class="tl-axis"><span class="dot"></span></div><div class="tl-body"><span class="yr">OCT 30</span><span class="multi">wip</span><p class="desc">Pipeline + standardization</p></div></div>
+      <div class="tl-node"><div class="tl-axis"><span class="dot"></span></div><div class="tl-body"><span class="yr">NOV 13</span><span class="multi">P3</span><p class="desc">DITTO baseline reproduced</p></div></div>
+      <div class="tl-node"><div class="tl-axis"><span class="dot"></span></div><div class="tl-body"><span class="yr">DEC 11</span><span class="multi">298A</span><p class="desc">Model 1 + initial benchmark + demo</p></div></div>
+      <div class="tl-node"><div class="tl-axis"><span class="dot"></span></div><div class="tl-body"><span class="yr">MAY 14</span><span class="multi">298B</span><p class="desc">Models 2–4 · evaluation · robot study</p></div></div>
     </div>
   </div>
 </section>
