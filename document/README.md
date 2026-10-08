@@ -19,6 +19,7 @@ Team documents for ZUPA (DATA 298A/298B, Team 4).
 | `ZUPA_1.3_Deliverables.md` / `.docx` | 1.3 Project Deliverables — reports, prototypes, dev applications, data (D1–D19) | Vidushi (draft: Zoheb) |
 | `ZUPA_1.4_Technology_Survey.md` / `.docx` | 1.4 Technology & Solution Survey — tools/frameworks compared on licence, maturity, cost, fit | Zoheb |
 | `ZUPA_1.5_Literature_Survey.md` / `.docx` | 1.5 Literature Survey — five policy families + protocol, classification/contribution/limitation + comparison | Sujith (draft: Zoheb) |
+| `ZUPA_2.1_Data_Management.md` / `.docx` | 2.1 Data Management Plan — collection, management, storage, usage; held-out guard | Liza (draft: Zoheb) |
 | `ZUPA_2.2_Methodology.md` / `.docx` | 2.2 Development Methodology — CRISP-DM mapped onto our phases | Vidushi |
 | `ZUPA_2.3_Organization_WBS.md` / `.docx` | 2.3 Organization Plan — work breakdown structure (phases → deliverables → work packages) | Zoheb |
 | `ZUPA_2.4_Resource_Plan.md` / `.docx` | 2.4 Resource Plan & Costs — live-priced cost table + GPU-hour re-budget | Zoheb |
