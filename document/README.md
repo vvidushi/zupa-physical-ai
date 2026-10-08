@@ -27,6 +27,7 @@ Team documents for ZUPA (DATA 298A/298B, Team 4).
 | `ZUPA_References_IEEE.md` / `.docx` | References in IEEE format; 3 citation errors verified/fixed | Zoheb |
 | `ZUPA_Abstract_Presentation.pptx` | Designed 10-slide abstract deck (native PowerPoint, clean-academic, 16:9) | Zoheb |
 | `abstract_deck_web/index.html` | Abstract deck as a Swiss-style single-HTML web presentation (presenter mode, 10 slides) | Zoheb |
+| `ZUPA_Abstract_Presentation_frontend.html` | Abstract deck as an animated single-HTML deck (frontend-slides, blueprint style, 10 slides) | Zoheb |
 | `ZUPA_Abstract_Presentation_Deck.md` / `.pptx` | Earlier plain 8-slide deck (pandoc) — superseded by the designed decks above | Zoheb |
 | `ZUPA_Workbook1_Plan.md` | Rubric breakdown: where the 15 points are, what each criterion needs | — |
 | `ZUPA_Workbook1_Sprint.md` | 4-day sprint to the 7 Oct deadline, day by day | — |

@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ZUPA · Zero-Update Procedure Acquisition</title>
+<!-- Distinctive fonts (Fontshare + Google) — no system/Inter/Arial -->
+<link rel="preconnect" href="https://api.fontshare.com">
+<link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=clash-display@400,500,600,700&f[]=satoshi@400,500,700&display=swap">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&display=swap">
+<style>
+/* === THEME TOKENS === */
+:root{
+  --stage-bg:#070B14; --slide-bg:#0B1220;
+  --ink:#0B1220; --panel:#111C30; --panel-2:#16243C;
+  --text:#EAF0F8; --muted:#8DA0B8; --faint:#55697F;
+  --amber:#F2B544; --cyan:#53D7C6; --line:rgba(141,160,184,.18);
+  --font-display:'Clash Display','Satoshi',sans-serif;
+  --font-body:'Satoshi',system-ui,sans-serif;
+  --font-mono:'JetBrains Mono',monospace;
+  --ease:cubic-bezier(.16,1,.3,1);
+}
+*{margin:0;padding:0;box-sizing:border-box}
+
+/* --- viewport-base.css (verbatim) --- */
+html,body{width:100%;height:100%;margin:0;overflow:hidden;background:var(--stage-bg,#000)}
+.deck-viewport{position:fixed;inset:0;overflow:hidden;background:var(--stage-bg,#000)}
+.deck-stage{position:absolute;left:0;top:0;width:1920px;height:1080px;overflow:hidden;transform-origin:0 0;background:var(--slide-bg,#fff)}
+.slide{position:absolute;inset:0;width:1920px;height:1080px;overflow:hidden;display:block;visibility:hidden;opacity:0;pointer-events:none;background:var(--slide-bg,#fff)}
+.slide.active,.slide.visible{visibility:visible;opacity:1;pointer-events:auto;z-index:1}
+img,video,canvas,svg{max-width:100%;max-height:100%}
+.deck-controls{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:1000}
+@media print{html,body{width:1920px;height:auto;overflow:visible;background:#fff}.deck-viewport{position:static;overflow:visible;background:#fff}.deck-stage{position:static;width:auto;height:auto;transform:none!important;background:none}.slide{position:relative;display:block!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important;width:1920px;height:1080px;break-after:page;page-break-after:always}.slide:last-child{break-after:auto;page-break-after:auto}.deck-controls{display:none!important}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.2s!important}}
+
+/* === SLIDE CANVAS === */
+.slide{background:
+   radial-gradient(1200px 700px at 82% -12%, rgba(242,181,68,.10), transparent 60%),
+   radial-gradient(900px 600px at 0% 110%, rgba(83,215,198,.08), transparent 55%),
+   var(--ink);
+   color:var(--text);font-family:var(--font-body);
+   background-image:
+   radial-gradient(1200px 700px at 82% -12%, rgba(242,181,68,.10), transparent 60%),
+   radial-gradient(900px 600px at 0% 110%, rgba(83,215,198,.08), transparent 55%),
+   linear-gradient(var(--line) 1px,transparent 1px),
+   linear-gradient(90deg,var(--line) 1px,transparent 1px);
+   background-size:auto,auto,96px 96px,96px 96px;}
+.pad{position:absolute;inset:0;padding:96px 110px 88px}
+.kicker{font-family:var(--font-mono);font-size:22px;letter-spacing:.32em;text-transform:uppercase;color:var(--amber);font-weight:500}
+.s-title{font-family:var(--font-display);font-weight:600;font-size:62px;line-height:1.02;letter-spacing:-.01em;margin-top:14px}
+.s-sub{font-size:26px;color:var(--muted);margin-top:14px;max-width:1500px}
+.rulebar{width:120px;height:5px;background:var(--amber);margin-top:22px;border-radius:2px}
+.foot{position:absolute;left:110px;right:110px;bottom:40px;display:flex;justify-content:space-between;align-items:center;font-family:var(--font-mono);font-size:18px;color:var(--faint);border-top:1px solid var(--line);padding-top:16px}
+.pageno b{color:var(--amber)}
+.grid{display:grid;gap:26px}
+.card{background:linear-gradient(180deg,var(--panel),var(--panel-2));border:1px solid var(--line);border-radius:18px;padding:30px 32px}
+.card h4{font-family:var(--font-display);font-weight:600;font-size:28px;letter-spacing:-.01em}
+.card p{font-size:21px;color:var(--muted);margin-top:8px;line-height:1.4}
+.tag{font-family:var(--font-mono);font-size:16px;color:var(--cyan);letter-spacing:.08em}
+.num{font-family:var(--font-display);font-weight:700;color:var(--amber)}
+.mono{font-family:var(--font-mono)}
+.metric{font-family:var(--font-mono);font-weight:700;color:var(--cyan)}
+
+/* table-like rows */
+.rows{display:grid;gap:0;border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.row{display:grid;align-items:center;padding:20px 28px;border-top:1px solid var(--line)}
+.row:first-child{border-top:none;background:#0d1626}
+.row .h{font-family:var(--font-mono);font-size:16px;letter-spacing:.14em;text-transform:uppercase;color:var(--faint)}
+.row b{font-family:var(--font-display);font-weight:600;font-size:23px;color:var(--text)}
+.row span{font-size:20px;color:var(--muted)}
+
+/* reveal animation */
+.reveal{opacity:0;transform:translateY(26px);transition:opacity .62s var(--ease),transform .62s var(--ease)}
+.slide.visible .reveal{opacity:1;transform:none}
+.slide.visible .d1{transition-delay:.06s}.slide.visible .d2{transition-delay:.14s}
+.slide.visible .d3{transition-delay:.22s}.slide.visible .d4{transition-delay:.30s}
+.slide.visible .d5{transition-delay:.38s}.slide.visible .d6{transition-delay:.46s}
+
+/* progress + counter chrome */
+#progress{position:fixed;top:0;left:0;height:4px;background:linear-gradient(90deg,var(--amber),var(--cyan));z-index:2000;transition:width .4s var(--ease)}
+#counter{position:fixed;right:26px;bottom:20px;z-index:2000;font-family:var(--font-mono);font-size:18px;color:var(--muted)}
+#counter b{color:var(--amber)}
+
+/* cover */
+.cover-title{font-family:var(--font-display);font-weight:700;font-size:150px;line-height:.94;letter-spacing:-.02em}
+.cover-title .sub{display:block;font-size:64px;font-weight:500;color:var(--muted);margin-top:14px;letter-spacing:-.01em}
+.pillars{display:grid;grid-template-columns:repeat(3,1fr);gap:28px;margin-top:10px}
+.pillar .tag{display:block;margin-bottom:6px}
+.pillar b{font-family:var(--font-display);font-weight:600;font-size:26px}
+.pillar p{color:var(--muted);font-size:20px;margin-top:4px}
+
+.edit-hotzone{position:fixed;top:0;left:0;width:80px;height:80px;z-index:10000;cursor:pointer}
+.edit-toggle{position:fixed;top:16px;left:16px;z-index:10001;opacity:0;pointer-events:none;transition:opacity .3s;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-family:var(--font-mono);font-size:16px;cursor:pointer}
+.edit-toggle.show,.edit-toggle.active{opacity:1;pointer-events:auto}
+.edit-toggle.active{background:var(--amber);color:#0b1220}
+[contenteditable="true"]{outline:2px dashed var(--cyan);outline-offset:4px;border-radius:4px}
+</style>
+</head>
+<body>
+<div id="progress"></div>
+<div class="deck-viewport">
+  <main class="deck-stage" id="deckStage">
+
+    <!-- === 01 COVER === -->
+    <section class="slide active">
+      <div class="pad" style="display:flex;flex-direction:column;justify-content:center;gap:40px">
+        <div class="kicker reveal d1">Team 4 · DATA 298A/298B · San José State University</div>
+        <h1 class="cover-title reveal d2">ZUPA<span class="sub">Zero-Update Procedure Acquisition</span></h1>
+        <p class="s-sub reveal d3" style="font-size:30px;color:var(--text);max-width:1300px">Learning an unseen garment-folding procedure from <b style="color:var(--amber)">one</b> human video.</p>
+        <div class="pillars reveal d4">
+          <div class="pillar"><span class="tag">01</span><b>One demonstration</b><p>a single human video at inference</p></div>
+          <div class="pillar"><span class="tag">02</span><b>Frozen weights</b><p>no test-time update</p></div>
+          <div class="pillar"><span class="tag">03</span><b>Five matched conditions</b><p>one shared protocol</p></div>
+        </div>
+      </div>
+      <div class="foot"><span>Akotiya · Dugyala · Lad · Verma · Waghu</span><span class="pageno">October 2026 · <b>01</b>/10</span></div>
+    </section>
+
+    <!-- === 02 GOAL & SUCCESS === -->
+    <section class="slide">
+      <div class="pad">
+        <div class="kicker reveal d1">The experiment</div>
+        <h2 class="s-title reveal d1">Goal, scope, and success criteria</h2>
+        <div class="rulebar reveal d1"></div>
+        <div class="card reveal d2" style="margin-top:34px;border-left:5px solid var(--cyan)">
+          <span class="tag">Research question</span>
+          <p style="color:var(--text);font-size:28px;margin-top:10px;line-height:1.35">Which control strategy most reliably converts one unseen human folding video into a successful robot fold — with <b style="color:var(--amber)">no test-time weight update</b>?</p>
+        </div>
+        <div class="grid reveal d3" style="grid-template-columns:1.25fr 1fr;margin-top:30px;gap:30px">
+          <div>
+            <span class="tag">Core scope</span>
+            <ul style="list-style:none;margin-top:14px;display:grid;gap:12px;font-size:23px;color:var(--muted)">
+              <li>▸ Simulation-first garment folding in SoftGym</li>
+              <li>▸ DITTO baseline plus four model families</li>
+              <li>▸ One shared observation, action, seed, and scorer</li>
+              <li>▸ Three held-out procedures reserved for L3</li>
+            </ul>
+          </div>
+          <div style="display:grid;gap:18px">
+            <div class="card" style="padding:24px 28px;display:flex;align-items:center;gap:24px"><div class="num" style="font-size:72px">≥80%</div><div><b style="font-family:var(--font-display);font-size:24px">Primary success</b><p style="color:var(--muted);font-size:19px">L0 task success in simulation</p></div></div>
+            <div class="card" style="padding:20px 28px"><span class="tag">L3 criterion</span><p style="color:var(--text);font-size:21px;margin-top:6px">Best model &gt; reproduced DITTO on all three held-out procedures</p></div>
+            <div class="card" style="padding:20px 28px"><span class="tag">Reporting</span><p style="color:var(--text);font-size:21px;margin-top:6px">95% confidence intervals · three seeds · integrity: zero optimizer steps, weight hashes</p></div>
+          </div>
+        </div>
+      </div>
+      <div class="foot"><span>ZUPA · Team 4</span><span class="pageno">DATA 298A/298B · <b>02</b>/10</span></div>
+    </section>
+
+    <!-- === 03 THE RULE & WORKFLOW === -->
+    <section class="slide">
+      <div class="pad">
+        <div class="kicker reveal d1">The constraint</div>
+        <h2 class="s-title reveal d1">The rule, and the shared workflow</h2>
+        <div class="rulebar reveal d1"></div>
+        <div class="card reveal d2" style="margin-top:34px;border-left:5px solid var(--amber);background:linear-gradient(180deg,#1a2338,#141f33)">
+          <p style="font-family:var(--font-display);font-weight:500;font-size:40px;line-height:1.18">Exactly one demonstration at inference. It may condition perception, planning and action — <span style="color:var(--amber)">never a gradient update</span>.</p>
+          <p style="color:var(--muted);font-size:20px;margin-top:14px">Enforced in code: loaders raise on a held-out procedure in a training split.</p>
+        </div>
+        <div class="reveal d3" style="margin-top:34px">
+          <span class="tag">One shared zero-update workflow — only the policy changes</span>
+          <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:22px;margin-top:16px">
+            <div class="card" style="text-align:center;padding:26px 18px"><div class="mono" style="color:var(--faint);font-size:16px">INPUT</div><b style="display:block;font-family:var(--font-display);font-size:26px;margin-top:8px">Human video</b><p style="color:var(--muted);font-size:18px">one demonstration</p></div>
+            <div class="card" style="text-align:center;padding:26px 18px;border-color:rgba(242,181,68,.5)"><div class="mono" style="color:var(--amber);font-size:16px">THE VARIABLE</div><b style="display:block;font-family:var(--font-display);font-size:26px;margin-top:8px">Policy (frozen)</b><p style="color:var(--muted);font-size:18px">five representations</p></div>
+            <div class="card" style="text-align:center;padding:26px 18px"><div class="mono" style="color:var(--faint);font-size:16px">FIXED</div><b style="display:block;font-family:var(--font-display);font-size:26px;margin-top:8px">Shared evaluator</b><p style="color:var(--muted);font-size:18px">matched trials</p></div>
+            <div class="card" style="text-align:center;padding:26px 18px;background:linear-gradient(180deg,#223049,#1a2740)"><div class="mono" style="color:var(--cyan);font-size:16px">OUTPUT</div><b style="display:block;font-family:var(--font-display);font-size:26px;margin-top:8px">Robot fold</b><p style="color:var(--muted);font-size:18px">scored outcome</p></div>
+          </div>
+        </div>
+      </div>
+      <div class="foot"><span>ZUPA · Team 4</span><span class="pageno">DATA 298A/298B · <b>03</b>/10</span></div>
+    </section>
+
+    <!-- === 04 FIVE CONDITIONS === -->
+    <section class="slide">
+      <div class="pad">
+        <div class="kicker reveal d1">The comparison</div>
+        <h2 class="s-title reveal d1">Five conditions, each with a target</h2>
+        <div class="rulebar reveal d1"></div>
+        <div class="grid reveal d2" style="grid-template-columns:repeat(3,1fr);margin-top:34px">
+          <div class="card"><span class="tag">Baseline</span><h4>DITTO</h4><p>Retarget one RGB-D demonstration trajectory.</p><div class="metric" style="margin-top:14px">≤ 0.245 rad · ≤ 0.0426 m</div></div>
+          <div class="card"><span class="tag">Model 1 · 298A</span><h4>ACT / VLA</h4><p>Predict demo-conditioned action chunks.</p><div class="metric" style="margin-top:14px">≥ 90% chunks pass governor</div></div>
+          <div class="card"><span class="tag">Model 2 · 298B</span><h4>Diffusion</h4><p>Sample multiple valid action sequences.</p><div class="metric" style="margin-top:14px">≥ 90% valid samples</div></div>
+          <div class="card" style="border-color:rgba(242,181,68,.55)"><span class="tag" style="color:var(--amber)">Model 3 · 298B</span><h4>Hierarchy</h4><p>Convert video to DSL subgoals and skills.</p><div class="metric" style="margin-top:14px;color:var(--amber)">≥ 95% parse · edit ≤ 0.2</div></div>
+          <div class="card"><span class="tag">Model 4 · 298B</span><h4>World model + MPC</h4><p>Predict cloth state and replan each step.</p><div class="metric" style="margin-top:14px">≤ 5% of garment diagonal</div></div>
+          <div class="card" style="background:linear-gradient(180deg,#1a2338,#131d30);display:flex;flex-direction:column;justify-content:center"><span class="tag" style="color:var(--cyan)">Held constant</span><p style="color:var(--text);font-size:22px;margin-top:8px">Data · embodiment · sensors · action limits · evaluation. <b style="color:var(--amber)">Architecture is the only variable.</b></p></div>
+        </div>
+      </div>
+      <div class="foot"><span>ZUPA · Team 4</span><span class="pageno">DATA 298A/298B · <b>04</b>/10</span></div>
+    </section>
+
+    <!-- === 05 LITERATURE === -->
+    <section class="slide">
+      <div class="pad">
+        <div class="kicker reveal d1">Prior work</div>
+        <h2 class="s-title reveal d1">Literature survey</h2>
+        <div class="rulebar reveal d1"></div>
+        <div class="rows reveal d2" style="margin-top:30px;font-size:20px">
+          <div class="row" style="grid-template-columns:1.3fr 2.4fr 1.6fr 2fr"><span class="h">Paper</span><span class="h">Problem &amp; method</span><span class="h">Reported result</span><span class="h">Relevance to ZUPA</span></div>
+          <div class="row" style="grid-template-columns:1.3fr 2.4fr 1.6fr 2fr"><b>DITTO · 2024</b><span>One-shot RGB-D imitation; object-relative trajectory + scene warp</span><span class="metric">0.2226 rad / 0.0387 m</span><span>Closest zero-update baseline; cloth untested</span></div>
+          <div class="row" style="grid-template-columns:1.3fr 2.4fr 1.6fr 2fr"><b>ACT / ALOHA · 2023</b><span>Generative action chunks cut compounding error</span><span class="metric">80–90% · 6 tasks</span><span>Action rep for Model 1</span></div>
+          <div class="row" style="grid-template-columns:1.3fr 2.4fr 1.6fr 2fr"><b>Diffusion Policy · 2023</b><span>Conditional denoising, multimodal actions</span><span class="metric">+46.9% · 12 tasks</span><span>Model 2 when many folds valid</span></div>
+          <div class="row" style="grid-template-columns:1.3fr 2.4fr 1.6fr 2fr"><b>Foldsformer + BiFold</b><span>Space-time cloth planning; language-conditioned bimanual</span><span class="metric">SOTA + real transfer</span><span>Cloth evidence for Model 3</span></div>
+          <div class="row" style="grid-template-columns:1.3fr 2.4fr 1.6fr 2fr"><b>AdaFold · 2024</b><span>RGB-D cloth representation with feedback-loop MPC</span><span class="metric">sim-to-real</span><span>Supports Model 4 recovery</span></div>
+        </div>
+      </div>
+      <div class="foot"><span>ZUPA · Team 4</span><span class="pageno">DATA 298A/298B · <b>05</b>/10</span></div>
+    </section>
+
+    <!-- === 06 PLATFORMS === -->
+    <section class="slide">
+      <div class="pad">
+        <div class="kicker reveal d1">Related products</div>
+        <h2 class="s-title reveal d1">Platforms supply parts, not the whole</h2>
+        <div class="rulebar reveal d1"></div>
+        <div class="rows reveal d2" style="margin-top:30px">
+          <div class="row" style="grid-template-columns:1fr 2.2fr 2.2fr"><span class="h">Platform</span><span class="h">Useful capability</span><span class="h">Limitation &amp; ZUPA use</span></div>
+          <div class="row" style="grid-template-columns:1fr 2.2fr 2.2fr"><b>LeRobot</b><span>Datasets, hardware interfaces, ACT/Diffusion/VLA</span><span>No frozen-weight garment eval → ZUPA adds the benchmark</span></div>
+          <div class="row" style="grid-template-columns:1fr 2.2fr 2.2fr"><b>SoftGym</b><span>Repeatable deformable sim, controlled starts</span><span>Not all real fabric → core env + rollout generator</span></div>
+          <div class="row" style="grid-template-columns:1fr 2.2fr 2.2fr"><b>GarmentLab</b><span>Garment sim, assets, benchmark tasks</span><span>Not one-video acquisition → optional secondary sim</span></div>
+          <div class="row" style="grid-template-columns:1fr 2.2fr 2.2fr"><b>Isaac Lab</b><span>GPU-scale learning, deformable physics</span><span>Needs new equivalence check → future alternative</span></div>
+        </div>
+        <div class="card reveal d3" style="margin-top:26px;background:linear-gradient(90deg,#1c2947,#15223a);border-left:5px solid var(--amber)"><span class="tag" style="color:var(--amber)">The ZUPA difference</span><p style="color:var(--text);font-size:24px;margin-top:6px">One unseen video · frozen weights · five matched conditions · held-out procedures · verifier ablation</p></div>
+      </div>
+      <div class="foot"><span>ZUPA · Team 4</span><span class="pageno">DATA 298A/298B · <b>06</b>/10</span></div>
+    </section>
+
+    <!-- === 07 DATA === -->
+    <section class="slide">
+      <div class="pad">
+        <div class="kicker reveal d1">Data plan</div>
+        <h2 class="s-title reveal d1">Pipeline evidence, and the benchmark</h2>
+        <div class="rulebar reveal d1"></div>
+        <div class="rows reveal d2" style="margin-top:28px;font-size:20px">
+          <div class="row" style="grid-template-columns:1.1fr 2.3fr .9fr 1.5fr"><span class="h">Source</span><span class="h">Verified size / sample</span><span class="h">License</span><span class="h">Role</span></div>
+          <div class="row" style="grid-template-columns:1.1fr 2.3fr .9fr 1.5fr"><b>Flat'n'Fold</b><span>1,212 human + 887 robot (~2 TB) · 9,902 grasp rows</span><span class="metric">CC BY 4.0</span><span>Grasp / perception</span></div>
+          <div class="row" style="grid-template-columns:1.1fr 2.3fr .9fr 1.5fr"><b>VR-Folding</b><span>466 GiB, 2,476 files · 40 seq sample</span><span class="metric">MIT</span><span>Cloth geometry + masks</span></div>
+          <div class="row" style="grid-template-columns:1.1fr 2.3fr .9fr 1.5fr"><b>AgileX</b><span>20 episodes, 22,565 frames, 60 videos</span><span class="metric" style="color:var(--amber)">verify</span><span>Real robot motion</span></div>
+          <div class="row" style="grid-template-columns:1.1fr 2.3fr .9fr 1.5fr"><b>FoldDemo-60</b><span>Planned: 60 videos, 10 procedures (7/3)</span><span class="metric">consent</span><span>Main benchmark</span></div>
+          <div class="row" style="grid-template-columns:1.1fr 2.3fr .9fr 1.5fr"><b>SoftGym</b><span>Planned: ~2,500 short-horizon episodes</span><span class="metric">BSD-3</span><span>Training rollouts (dev)</span></div>
+        </div>
+        <div class="card reveal d3" style="margin-top:24px;padding:20px 30px"><span class="tag" style="color:var(--cyan)">Shared schema &amp; controls</span><p style="color:var(--text);font-size:21px;margin-top:6px">Obs: RGB-D + mask + landmarks · Action: bimanual pose + gripper · 7/3 split, held-out loader blocked; checksums + licenses stored</p></div>
+      </div>
+      <div class="foot"><span>ZUPA · Team 4</span><span class="pageno">DATA 298A/298B · <b>07</b>/10</span></div>
+    </section>
+
+    <!-- === 08 TEAM === -->
+    <section class="slide">
+      <div class="pad">
+        <div class="kicker reveal d1">Organization</div>
+        <h2 class="s-title reveal d1">Team and operating workflow</h2>
+        <div class="rulebar reveal d1"></div>
+        <div class="grid reveal d2" style="grid-template-columns:1.15fr 1fr;margin-top:34px;gap:30px">
+          <div class="rows">
+            <div class="row" style="grid-template-columns:1.4fr 1fr"><span class="h">Workstream</span><span class="h" style="text-align:right">Owner</span></div>
+            <div class="row" style="grid-template-columns:1.4fr 1fr"><b>Repository &amp; reports</b><span style="text-align:right">All · Vidushi</span></div>
+            <div class="row" style="grid-template-columns:1.4fr 1fr"><b>Data, annotations, splits</b><span style="text-align:right">Liza &amp; Zoheb</span></div>
+            <div class="row" style="grid-template-columns:1.4fr 1fr"><b>Simulation &amp; evaluation</b><span style="text-align:right">Shreya &amp; Vidushi</span></div>
+            <div class="row" style="grid-template-columns:1.4fr 1fr"><b>DITTO reproduction</b><span style="text-align:right">Sujith</span></div>
+            <div class="row" style="grid-template-columns:1.4fr 1fr"><b>Four model families</b><span style="text-align:right">All four</span></div>
+            <div class="row" style="grid-template-columns:1.4fr 1fr"><b>Matched evaluation</b><span style="text-align:right">Shreya + all</span></div>
+          </div>
+          <div class="card" style="display:flex;flex-direction:column;gap:18px;justify-content:center">
+            <div><span class="tag">Code</span><p style="color:var(--text);font-size:22px">GitHub · Linear board</p></div>
+            <div><span class="tag">Experiments</span><p style="color:var(--text);font-size:22px">Versioned configs, seeds, checkpoints, code hashes</p></div>
+            <div><span class="tag">Data</span><p style="color:var(--text);font-size:22px">Raw outside Git; manifests &amp; frozen split in Git</p></div>
+            <div style="border-top:1px solid var(--line);padding-top:16px"><span class="tag" style="color:var(--amber)">Review rule</span><p style="color:var(--text);font-size:21px">Merge the schema and harness before any model-specific testing; keep held-out sealed until 298B.</p></div>
+          </div>
+        </div>
+      </div>
+      <div class="foot"><span>ZUPA · Team 4</span><span class="pageno">DATA 298A/298B · <b>08</b>/10</span></div>
+    </section>
+
+    <!-- === 09 SCHEDULE === -->
+    <section class="slide">
+      <div class="pad">
+        <div class="kicker reveal d1">Timeline</div>
+        <h2 class="s-title reveal d1">Schedule, checkpoints, dependencies</h2>
+        <div class="rulebar reveal d1"></div>
+        <div class="reveal d2" style="margin-top:40px;display:grid;gap:0">
+          <div style="display:grid;grid-template-columns:200px 1fr 220px;align-items:center;padding:18px 0;border-bottom:1px solid var(--line)"><span class="metric" style="color:var(--amber)">OCT 9</span><b style="font-family:var(--font-display);font-size:25px">Scope + literature</b><span class="mono" style="text-align:right;color:var(--cyan)">COMPLETE</span></div>
+          <div style="display:grid;grid-template-columns:200px 1fr 220px;align-items:center;padding:18px 0;border-bottom:1px solid var(--line)"><span class="metric" style="color:var(--amber)">OCT 30</span><b style="font-family:var(--font-display);font-size:25px">Pipeline + standardization</b><span class="mono" style="text-align:right;color:var(--amber)">IN PROGRESS</span></div>
+          <div style="display:grid;grid-template-columns:200px 1fr 220px;align-items:center;padding:18px 0;border-bottom:1px solid var(--line)"><span class="metric">NOV 13</span><b style="font-family:var(--font-display);font-size:25px">DITTO baseline</b><span class="mono" style="text-align:right;color:var(--faint)">PLANNED</span></div>
+          <div style="display:grid;grid-template-columns:200px 1fr 220px;align-items:center;padding:18px 0;border-bottom:1px solid var(--line)"><span class="metric">DEC 11</span><b style="font-family:var(--font-display);font-size:25px">Model 1 + initial benchmark + 298A demo</b><span class="mono" style="text-align:right;color:var(--faint)">298A</span></div>
+          <div style="display:grid;grid-template-columns:200px 1fr 220px;align-items:center;padding:18px 0"><span class="metric">MAY 14</span><b style="font-family:var(--font-display);font-size:25px">Models 2–4 · evaluation · robot study</b><span class="mono" style="text-align:right;color:var(--faint)">298B</span></div>
+        </div>
+        <div class="card reveal d3" style="margin-top:28px;padding:18px 28px"><span class="tag">Critical chain</span>&nbsp;&nbsp;<span style="font-size:22px;color:var(--text)">Foundation → DITTO + Model 1 → 298A review → Models 2–4 → Final evaluation + demo</span></div>
+      </div>
+      <div class="foot"><span>ZUPA · Team 4</span><span class="pageno">DATA 298A/298B · <b>09</b>/10</span></div>
+    </section>
+
+    <!-- === 10 RISKS & PROGRESS === -->
+    <section class="slide">
+      <div class="pad">
+        <div class="kicker reveal d1">Controls &amp; status</div>
+        <h2 class="s-title reveal d1">Challenges, controls, and progress</h2>
+        <div class="rulebar reveal d1"></div>
+        <div class="grid reveal d2" style="grid-template-columns:repeat(2,1fr);margin-top:32px">
+          <div class="card" style="padding:22px 28px"><h4 style="font-size:24px">Held-out leakage</h4><p style="font-size:19px">Freeze 7/3 split; loader blocks; store weight hashes → discard &amp; rerun from approved bundle.</p></div>
+          <div class="card" style="padding:22px 28px"><h4 style="font-size:24px">Corrupt / imbalanced data</h4><p style="font-size:19px">Validate decode, timestamps, dupes, duration; quarantine → train on verified subsets.</p></div>
+          <div class="card" style="padding:22px 28px"><h4 style="font-size:24px">Sim-to-real / HW delay</h4><p style="font-size:19px">Simulation-first core; report sim and hardware separately → SO-101 optional.</p></div>
+          <div class="card" style="padding:22px 28px"><h4 style="font-size:24px">Unsafe execution</h4><p style="font-size:19px">Action governor checks bounds + reachability; e-stop → bounded retry if verifier permits.</p></div>
+        </div>
+        <div class="card reveal d3" style="margin-top:28px;display:flex;align-items:center;gap:30px;background:linear-gradient(90deg,#1c2947,#15223a);border-left:5px solid var(--cyan)">
+          <div class="num" style="font-size:88px;color:var(--cyan)">54</div>
+          <div><b style="font-family:var(--font-display);font-size:26px">tests passing — Stream E loop scaffolded</b><p style="color:var(--muted);font-size:21px;margin-top:4px">DSL + BiFold ingest + skill library + Model 3. Next: freeze the grammar, real BiFold ≥90%, train the LoRA.</p></div>
+        </div>
+      </div>
+      <div class="foot"><span>ZUPA · Team 4 · thank you</span><span class="pageno">DATA 298A/298B · <b>10</b>/10</span></div>
+    </section>
+
+  </main>
+</div>
+<div id="counter"><b id="cur">01</b> / 10</div>
+<div class="edit-hotzone"></div>
+<button class="edit-toggle" id="editToggle" title="Edit mode (E)">✏ edit</button>
+
+<script>
+/* === SLIDE CONTROLLER: scaling, keyboard/touch/wheel nav, reveal, counter === */
+class Deck{
+  constructor(){
+    this.slides=[...document.querySelectorAll('.slide')];
+    this.i=0; this.stage=document.getElementById('deckStage');
+    this.scale(); addEventListener('resize',()=>this.scale());
+    this.keys(); this.touch(); this.wheel(); this.show(0);
+  }
+  scale(){const f=Math.min(innerWidth/1920,innerHeight/1080);
+    const x=(innerWidth-1920*f)/2, y=(innerHeight-1080*f)/2;
+    this.stage.style.transform=`translate(${x}px,${y}px) scale(${f})`;}
+  show(n){this.i=Math.max(0,Math.min(n,this.slides.length-1));
+    this.slides.forEach((s,k)=>{s.classList.toggle('active',k===this.i);s.classList.toggle('visible',k===this.i);});
+    document.getElementById('progress').style.width=((this.i+1)/this.slides.length*100)+'%';
+    document.getElementById('cur').textContent=String(this.i+1).padStart(2,'0');}
+  next(){this.show(this.i+1)} prev(){this.show(this.i-1)}
+  keys(){addEventListener('keydown',e=>{
+    if(e.target.getAttribute('contenteditable'))return;
+    if(['ArrowRight','ArrowDown',' ','PageDown'].includes(e.key)){e.preventDefault();this.next();}
+    if(['ArrowLeft','ArrowUp','PageUp'].includes(e.key)){e.preventDefault();this.prev();}
+    if(e.key==='Home')this.show(0); if(e.key==='End')this.show(this.slides.length-1);});}
+  touch(){let x0=null;addEventListener('touchstart',e=>x0=e.touches[0].clientX,{passive:true});
+    addEventListener('touchend',e=>{if(x0==null)return;const dx=e.changedTouches[0].clientX-x0;
+      if(Math.abs(dx)>50)dx<0?this.next():this.prev();x0=null;},{passive:true});}
+  wheel(){let lock=false;addEventListener('wheel',e=>{if(lock)return;
+    if(Math.abs(e.deltaY)<24)return;lock=true;e.deltaY>0?this.next():this.prev();
+    setTimeout(()=>lock=false,700);},{passive:true});}
+}
+const deck=new Deck();
+
+/* === Inline editing (E / hover top-left), autosaves to localStorage === */
+const editor={isActive:false,
+  toggle(){this.isActive=!this.isActive;const b=document.getElementById('editToggle');
+    b.classList.toggle('active',this.isActive);b.textContent=this.isActive?'✓ done':'✏ edit';
+    document.querySelectorAll('.slide h1,.slide h2,.slide h4,.slide p,.slide b,.slide span,.slide li').forEach(el=>{
+      el.contentEditable=this.isActive;});
+    if(!this.isActive)localStorage.setItem('zupa-deck',document.querySelector('.deck-stage').innerHTML);}
+};
+try{const saved=localStorage.getItem('zupa-deck');if(saved)document.querySelector('.deck-stage').innerHTML=saved;}catch(e){}
+document.getElementById('editToggle').addEventListener('click',()=>editor.toggle());
+const hz=document.querySelector('.edit-hotzone'),et=document.getElementById('editToggle');let ht=null;
+hz.addEventListener('mouseenter',()=>{clearTimeout(ht);et.classList.add('show')});
+hz.addEventListener('mouseleave',()=>{ht=setTimeout(()=>{if(!editor.isActive)et.classList.remove('show')},400)});
+et.addEventListener('mouseenter',()=>clearTimeout(ht));
+et.addEventListener('mouseleave',()=>{ht=setTimeout(()=>{if(!editor.isActive)et.classList.remove('show')},400)});
+hz.addEventListener('click',()=>editor.toggle());
+addEventListener('keydown',e=>{if((e.key==='e'||e.key==='E')&&!e.target.getAttribute('contenteditable'))editor.toggle();});
+</script>
+</body>
+</html>
