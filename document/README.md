@@ -33,6 +33,10 @@ Team documents for ZUPA (DATA 298A/298B, Team 4).
 The `.md` file is the source of truth; the `.docx` is generated from it. Edit the markdown
 and regenerate rather than hand-patching Word, or the two drift apart.
 
+**Compiled workbook:** `ZUPA_Workbook1.docx` is all 11 sections (1.1–2.5 + References) in
+rubric order with a title page and table of contents. Rebuild it after editing any section:
+`bash compile_workbook1.sh` (concatenates the section `.md` files and runs pandoc).
+
 ## Planning
 
 | File | What |
