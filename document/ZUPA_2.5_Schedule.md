@@ -33,29 +33,7 @@ Tasks, timeline (298A weeks; 298A runs Oct 2026 → ~12 Dec 2026), responsible m
 | T16 | Model 4 — world model + MPC (prototype) | 4 | C | 7–9 | ⬜ Not started |
 | T17 | L0 fold in simulation + 298A report | 5 | all | 9–10 | ⬜ Not started |
 
-```mermaid
-gantt
-    title ZUPA 298A Schedule (Oct–Dec 2026)
-    dateFormat  YYYY-MM-DD
-    axisFormat  %b %d
-    section Phase 0–1
-    Repo/env/CI (E,all)        :done,    t1, 2026-10-04, 7d
-    Data contract (all)        :active,  t3, 2026-10-04, 14d
-    SoftGym env (B)            :active,  t5, 2026-10-06, 18d
-    Eval harness Gate1 (B)     :         t6, 2026-10-18, 7d
-    section Phase 2 Data
-    Perception (A)             :active,  t7, 2026-10-11, 32d
-    SoftGym episodes (B,D)     :         t9, 2026-10-25, 21d
-    section Phase 3 Baseline
-    DITTO Table II Gate3 (C)   :active,  t10,2026-10-18, 28d
-    section Phase 4 Models
-    Demo encoder (D)           :         t11,2026-11-01, 14d
-    Model 1 ACT (D)            :crit,    t12,2026-11-01, 35d
-    BiFold+DSL (E)             :active,  t14,2026-10-11, 49d
-    Model 3 VLM (E)            :         t15,2026-11-01, 35d
-    section Phase 5
-    L0 fold + report (all)     :         t17,2026-12-01, 12d
-```
+![ZUPA 298A Gantt chart — tasks, timeline, owner, and deliverable status](assets/zupa_gantt.png)
 
 ## 2.5.2 PERT chart — tasks, dependencies, and critical path
 
@@ -78,30 +56,7 @@ Dependency network (each task lists its predecessors). The **critical path** is 
 | T16 Model 4 | T9, T6 | |
 | T17 Close-out | T12, T15, T16 | ★ |
 
-```mermaid
-flowchart LR
-    T3["T3 Data contract"]:::crit --> T4["T4 Success fn"]:::crit
-    T3 --> T5["T5 SoftGym env"]
-    T3 --> T7["T7 Perception"]
-    T3 --> T11["T11 Demo encoder"]
-    T3 --> T14["T14 BiFold+DSL (E)"]
-    T4 --> T6["T6 Eval harness · Gate 1"]:::crit
-    T5 --> T6
-    T5 --> T9["T9 Episodes"]:::crit
-    T7 --> T9
-    T7 --> T10["T10 DITTO · Gate 3"]
-    T9 --> T12["T12 Model 1 ACT"]:::crit
-    T11 --> T12
-    T6 --> T12
-    T12 --> T13["T13 Model 2"]
-    T14 --> T15["T15 Model 3 (E)"]
-    T7 --> T15
-    T9 --> T16["T16 Model 4"]
-    T12 --> T17["T17 Close-out"]:::crit
-    T15 --> T17
-    T16 --> T17
-    classDef crit fill:#ffe7e7,stroke:#aa4444,color:#000;
-```
+![ZUPA PERT chart — tasks, dependencies, and critical path (red)](assets/zupa_pert.png)
 
 **Critical path:** `T3 data contract → T4 success function → T6 evaluation harness → T9 episodes →
 T12 Model 1 → T17 close-out`. Every other stream (including Stream E's DSL/Model 3 line) has slack
