@@ -25,6 +25,7 @@ Team documents for ZUPA (DATA 298A/298B, Team 4).
 | `ZUPA_2.4_Resource_Plan.md` / `.docx` | 2.4 Resource Plan & Costs — live-priced cost table + GPU-hour re-budget | Zoheb |
 | `ZUPA_2.5_Schedule.md` / `.docx` | 2.5 Schedule — Gantt (tasks/owner/status) + PERT (dependencies, critical path) | Zoheb |
 | `ZUPA_References_IEEE.md` / `.docx` | References in IEEE format; 3 citation errors verified/fixed | Zoheb |
+| `ZUPA_Literature_2025-2026.md` / `.docx` | Recent (2025–2026) literature supplement — 21 papers grouped by ZUPA family with integration notes | Zoheb |
 | `ZUPA_Abstract_Presentation.pptx` | Designed 10-slide abstract deck (native PowerPoint, clean-academic, 16:9) | Zoheb |
 | `abstract_deck_web/index.html` | Abstract deck as a Swiss-style single-HTML web presentation (presenter mode, 10 slides) | Zoheb |
 | `ZUPA_Abstract_Presentation_frontend.html` | Abstract deck as an animated single-HTML deck (frontend-slides, blueprint style, 10 slides) | Zoheb |
