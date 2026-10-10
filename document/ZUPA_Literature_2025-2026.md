@@ -25,8 +25,9 @@ bar: ZUPA should cite and, where feasible, benchmark against it.
 
 ## A · Zero-update / in-context imitation (core premise — informs all conditions)
 
-[S1] *In-Context Imitation Learning via Next-Token Prediction (ICRT),* in Proc. IEEE Int. Conf.
-Robotics and Automation (ICRA), 2025. arXiv:2408.15980.
+[S1] L. Fu, H. Huang, G. Datta, L. Y. Chen, W. C.-H. Panitch, F. Liu, H. Li, and K. Goldberg,
+"In-Context Imitation Learning via Next-Token Prediction (ICRT)," in Proc. IEEE Int. Conf.
+Robotics and Automation (ICRA), 2025. arXiv:2408.15980. *(authors/venue verified)*
 **Contribution:** a causal transformer (In-Context Robot Transformer) predicts actions from a few
 demonstration trajectories at test time, training-free, with no fine-tuning on the new task.
 **Integration into ZUPA:** direct external validation of the zero-update premise; a candidate
@@ -40,8 +41,8 @@ pseudo-demonstrations; acquires a skill from one or two test-time demos.
 **Integration into ZUPA:** informs **Model 1/Model 2** conditioning — an alternative to encoder-token
 conditioning for turning the single demo into behaviour without gradient steps.
 
-[S3] *Instant-Fold: In-Context Imitation Learning for Deformable Object Manipulation,*
-arXiv:2606.04269, 2026.
+[S3] Y. Wang, C. Qian, and E. Johns, "Instant-Fold: In-Context Imitation Learning for Deformable
+Object Manipulation," arXiv:2606.04269, 2026. *(authors verified)*
 **Contribution:** applies in-context imitation specifically to **deformable-object (cloth) folding**.
 **Integration into ZUPA:** the closest contemporary to ZUPA's exact setting (zero-update cloth
 folding). **Must-cite** as related work and, ideally, a comparison point for the L0–L3 ladder;
@@ -70,8 +71,9 @@ family; its correspondence idea is a candidate ablation for the DITTO condition 
 
 ## C · Vision-language-action / generalist policies (informs Model 1)
 
-[S7] *π0.5: a Vision-Language-Action Model with Open-World Generalization,* Physical Intelligence,
-2025.
+[S7] Physical Intelligence, K. Black, N. Brown, C. Finn, K. Hausman, B. Ichter, et al.,
+"π0.5: a Vision-Language-Action Model with Open-World Generalization," arXiv:2504.16054, 2025.
+*(authors/ID verified)*
 **Contribution:** a flow-based VLA foundation model with broad open-world generalisation.
 **Integration into ZUPA:** candidate backbone/upper-bound reference for **Model 1 (ACT/VLA)**;
 *challenges* our frozen-weight stance (it fine-tunes), which we should address explicitly in the
@@ -85,8 +87,10 @@ demo in-context, directly relevant to demo-conditioned ACT/VLA without weight up
 
 ## D · Diffusion / flow policies (informs Model 2)
 
-[S9] *FlowPolicy: Enabling Fast and Robust 3D Flow-based Policy via Consistency Flow Matching,* in
-Proc. AAAI Conf. Artificial Intelligence (Oral), 2025.
+[S9] Q. Zhang, Z. Liu, H. Fan, G. Liu, B. Zeng, and S. Liu, "FlowPolicy: Enabling Fast and Robust
+3D Flow-based Policy via Consistency Flow Matching for Robot Manipulation," in Proc. AAAI Conf.
+Artificial Intelligence (Oral), vol. 39, no. 14, pp. 14754–14762, 2025, doi:
+10.1609/aaai.v39i14.33617. *(authors/venue/DOI verified)*
 **Contribution:** consistency flow matching yields real-time, one/few-step action generation,
 improving on multi-step diffusion sampling.
 **Integration into ZUPA:** a faster action head for **Model 2** — relevant to the "best-of-K sampling"
@@ -126,8 +130,9 @@ perception stack — semantic keypoints map onto our addressable-landmark argume
 
 ## F · World models + MPC for deformable objects (informs Model 4)
 
-[S15] *PointCast: One World Model for Rigid, Articulated, and Deformable Object Manipulation,*
-arXiv:2609.28393, 2026.
+[S15] H. Ye, R. Worobel, Z. Xie, M. Li, H. Yu, Y. Hong, and C. Choi, "PointCast: One World Model
+for Rigid, Articulated, and Deformable Object Manipulation," arXiv:2609.28393, 2026 (submitted to
+IEEE). *(authors verified)*
 **Contribution:** a point-set world model (diffusion-transformer backbone) spanning cloth, rope,
 rigid, and articulated objects; when **frozen inside sampling-based MPC** it plans competitively with
 or beyond baselines.
@@ -193,6 +198,8 @@ simulation-first comparison toward the optional SO-101 hardware demonstration.
    data strengthen the L0–L3 and data-coverage arguments.
 
 **Verification note (IRON RULE).** Every entry above was located and existence-verified via literature
-search and carries an arXiv identifier or named venue. Before these enter a graded or submitted
-reference list, confirm each paper's **full author list and final venue/year** directly on arXiv or
-the publisher page, and assign stable [n] numbers in the main IEEE list.
+search and carries an arXiv identifier or named venue. The **five load-bearing entries — S1 (ICRT),
+S3 (Instant-Fold), S7 (π0.5), S9 (FlowPolicy), S15 (PointCast) — have had their full author lists and
+venues confirmed directly on arXiv/the publisher** and are marked *(verified)*. The remaining entries
+(S2, S4–S6, S8, S10–S14, S16–S21) still need an author-list/venue confirmation pass before they enter a
+graded or submitted reference list; assign stable [n] numbers in the main IEEE list at that point.
