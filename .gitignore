@@ -2,6 +2,8 @@
 data/raw/
 data/interim/
 data/processed/
+wrk_1/data
+vid/media/
 !data/manifests/
 checkpoints/
 runs/
@@ -21,3 +23,6 @@ venv/
 .DS_Store
 .idea/
 .vscode/
+
+# Local Claude Code skills (vendored full clones; kept local, never committed)
+.claude/
