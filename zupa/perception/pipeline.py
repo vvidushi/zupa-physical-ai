@@ -63,7 +63,7 @@ def _pixel_xyz(uv: np.ndarray, depth: np.ndarray | None,
     if depth is None:
         xyz_cam = np.array([u, v, 0.0], dtype=np.float32)
     else:
-        vi, ui = int(round(v)), int(round(u))
+        vi, ui = round(v), round(u)
         vi = np.clip(vi, 0, depth.shape[0] - 1)
         ui = np.clip(ui, 0, depth.shape[1] - 1)
         z = float(depth[vi, ui])
