@@ -9,9 +9,10 @@ from __future__ import annotations
 
 import numpy as np
 
-from zupa.envs.cloth_env import GRIPPER_HOME
-from zupa.interfaces.constants import MAX_D_POS
-from zupa.interfaces.schema import Action, Demo, Obs
+from zupa.envs.cloth_env import GRIPPER_HOME, ClothEnv
+from zupa.eval.metrics import FoldTemplate
+from zupa.interfaces.constants import DEMO_FRAMES, MAX_D_POS
+from zupa.interfaces.schema import Action, Demo, Level, Obs
 from zupa.models.base import ZeroUpdatePolicy
 from zupa.skills.primitives import clip_step
 
@@ -124,3 +125,40 @@ class RandomPolicy(ZeroUpdatePolicy):
             d_rot=np.zeros(3),
             gripper=float(self._rng.random() < 0.5),
         )
+
+
+# --- one-shot demos and fold templates ----------------------------------------
+# Adapted from Zoheb's scripts/demo_fold.py (298-88): record the scripted fold as
+# the single demonstration, and build the success template from its last frame.
+
+
+def record_demo(env: ClothEnv, procedure_id: str, level: Level = "L0", seed: int = 0,
+                max_steps: int = 200) -> Demo:
+    """Run the scripted fold and keep ``DEMO_FRAMES`` evenly spaced frames as the Demo.
+
+    The first frame is the start state and the last is the folded result, which
+    ``template_from_demo`` turns into the success target.
+    """
+    obs = env.reset(procedure_id=procedure_id, level=level, seed=seed)
+    policy = PickPlacePolicy()
+    policy.reset(Demo(procedure_id=procedure_id, take=0, frames=[], source="softgym"))
+    frames = [obs]
+    for _ in range(max_steps):
+        action = policy.act(obs)
+        if action is None:
+            break
+        obs = env.step(action)
+        frames.append(obs)
+    idx = np.linspace(0, len(frames) - 1, DEMO_FRAMES).round().astype(int)
+    return Demo(procedure_id=procedure_id, take=seed, frames=[frames[i] for i in idx],
+                source="softgym")
+
+
+def template_from_demo(demo: Demo) -> FoldTemplate:
+    """The canonical target state: the demo's final mask and landmark positions."""
+    last = demo.frames[-1]
+    return FoldTemplate(
+        procedure_id=demo.procedure_id,
+        mask=last.garment_mask.copy(),
+        landmarks={n: lm.xyz.copy() for n, lm in last.landmarks.items()},
+    )

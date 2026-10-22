@@ -13,8 +13,7 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-from zupa.envs.cloth_env import ClothEnv
-from zupa.envs.grid_sim import GridClothSim
+from zupa.envs import make_env
 from zupa.envs.scripted import PickPlacePolicy
 from zupa.eval.metrics import mask_iou
 from zupa.interfaces.schema import Demo
@@ -26,6 +25,7 @@ DEMO_PROCEDURE = {
     "longsleeve": "fold_longsleeve_basic",
     "pants": "fold_pants_half",
 }
+DEMO_PROCEDURE["long_sleeve"] = DEMO_PROCEDURE["longsleeve"]   # spelling from the liza-branch env pilot
 
 
 def _frame(obs) -> np.ndarray:
@@ -44,12 +44,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--out", type=Path, default=Path("runs/env_demo"))
     args = ap.parse_args(argv)
 
-    if args.backend == "softgym":
-        from zupa.envs.softgym_sim import SoftGymClothSim
-        sim = SoftGymClothSim()
-    else:
-        sim = GridClothSim()
-    env = ClothEnv(sim)
+    env = make_env(args.backend)
     pid = DEMO_PROCEDURE[args.garment]
 
     obs = env.reset(procedure_id=pid, level=args.level, seed=args.seed)

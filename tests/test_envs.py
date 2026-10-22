@@ -134,3 +134,37 @@ def test_harness_runs_a_trial_on_the_env(policy):
     assert isinstance(rec, TrialRecord)
     assert rec.action_count == len(rec.steps) > 0
     assert rec.success is not None and rec.final_iou is not None
+
+
+def test_make_env_is_the_single_entry_point():
+    from zupa.envs import make_env
+    assert isinstance(make_env(), ClothEnv)
+    with pytest.raises(ValueError):
+        make_env("mujoco")
+
+
+@pytest.mark.parametrize("bad", [
+    Action(d_pos=np.zeros(2), d_rot=np.zeros(3), gripper=0.0),
+    Action(d_pos=np.array([np.nan, 0, 0]), d_rot=np.zeros(3), gripper=0.0),
+    Action(d_pos=np.zeros(3), d_rot=np.zeros(3), gripper=1.5),
+])
+def test_step_rejects_malformed_actions(bad):
+    env = ClothEnv()
+    env.reset("fold_towel_half", "L0", 0)
+    with pytest.raises(ValueError):
+        env.step(bad)
+    with pytest.raises(TypeError):
+        env.step((np.zeros(3), np.zeros(3), 0.0))
+
+
+def test_scripted_replay_of_a_recorded_demo_succeeds_through_the_harness():
+    from zupa.envs.scripted import record_demo, template_from_demo
+    from zupa.interfaces.constants import DEMO_FRAMES
+    pid = "fold_napkin_triangle"
+    demo = record_demo(ClothEnv(), pid, "L1", seed=3)
+    assert len(demo.frames) == DEMO_FRAMES
+    template = template_from_demo(demo)
+    rec = run_trial(PickPlacePolicy(), ClothEnv(), demo, pid, "L1", 3, template)
+    assert rec.final_iou == pytest.approx(1.0)
+    assert rec.landmark_error == pytest.approx(0.0, abs=1e-9)
+    assert rec.success

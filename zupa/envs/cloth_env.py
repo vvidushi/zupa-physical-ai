@@ -63,6 +63,18 @@ class ClothSim(Protocol):
     def settle(self, n: int = 1) -> None: ...
 
 
+def _check_action(action: Action) -> None:
+    """Reject malformed actions loudly instead of clipping them into something plausible."""
+    if not isinstance(action, Action):
+        raise TypeError(f"expected an Action, got {type(action).__name__}")
+    if np.shape(action.d_pos) != (3,) or np.shape(action.d_rot) != (3,):
+        raise ValueError("Action.d_pos and Action.d_rot must have shape (3,)")
+    if not (np.isfinite(action.d_pos).all() and np.isfinite(action.d_rot).all()):
+        raise ValueError("Action contains NaN or inf")
+    if not 0.0 <= float(action.gripper) <= 1.0:
+        raise ValueError(f"Action.gripper must be in [0, 1], got {action.gripper}")
+
+
 def _clip_norm(v: np.ndarray, limit: float) -> np.ndarray:
     v = np.asarray(v, dtype=float)
     n = float(np.linalg.norm(v))
@@ -100,6 +112,7 @@ class ClothEnv:
         return self.observe()
 
     def step(self, action: Action) -> Obs:
+        _check_action(action)
         d_pos = _clip_norm(action.d_pos, MAX_D_POS)
         _clip_norm(action.d_rot, MAX_D_ROT)   # a pinch point has no orientation to apply
         closed = float(action.gripper) >= 0.5
