@@ -17,6 +17,7 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = ["pytest>=8.0", "ruff>=0.5"]
+models = ["torch>=2.2", "torchvision>=0.17"]   # Models 1-2: shared demo encoder + heads
 
 [tool.setuptools.packages.find]
 include = ["zupa*"]

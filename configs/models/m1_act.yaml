@@ -1,3 +1,26 @@
 name: m1_act
 seed: 0
-# TODO: fill during the owning phase
+
+# Shared demo encoder (zupa/models/encoder.py). Model 2 must use the same block.
+encoder:
+  backbone: resnet18
+  pretrained: true        # ImageNet weights, frozen
+  camera: cam_top
+  image_size: 224
+
+# Reference action head (zupa/models/m1_act/train.py); LeRobot ACT replaces it in 298-83/84.
+head:
+  d_model: 256
+  layers: 4
+  heads: 8
+  use_demo: true          # false = the no-demo ablation (WORKFLOW 4.1 step 5)
+
+train:
+  procedures: dev         # held-out procedures are refused by the loader guard
+  batch_size: 32
+  lr: 1.0e-4
+  weight_decay: 1.0e-4
+  loss: l1                # over non-padded chunk steps, as in ACT
+
+inference:
+  execute: 16             # actions run per predicted chunk (= ACTION_CHUNK)

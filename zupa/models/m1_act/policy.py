@@ -1,18 +1,49 @@
 """Model 1: demo-conditioned ACT/SmolVLA. Direct action-chunk prediction. The only model that must be COMPLETE by end of 298A.
 
 Owner: R2 · Workflow phase: Phase 4.1
+
+``reset`` encodes the one demonstration with the frozen shared encoder, under
+``torch.no_grad`` and with every module in eval mode, so no weight can change
+at inference (the zero-update constraint). ``act`` predicts an action chunk of
+``ACTION_CHUNK`` steps from the current observation and executes it before
+predicting the next one.
 """
 from __future__ import annotations
 
+from collections import deque
+
+import torch
+
 from zupa.interfaces.schema import Action, Demo, Obs
 from zupa.models.base import ZeroUpdatePolicy
+from zupa.models.encoder import DemoEncoder
+from zupa.models.m1_act.train import ActionChunkHead, vec_to_action
 
 
 class DemoConditionedACT(ZeroUpdatePolicy):
     name = "m1_act"
 
+    def __init__(self, encoder: DemoEncoder, head: ActionChunkHead,
+                 execute: int | None = None, max_actions: int | None = None):
+        self.encoder, self.head = encoder, head
+        self.execute = execute or head.horizon       # actions run per predicted chunk
+        self.max_actions = max_actions
+
     def reset(self, demo: Demo) -> None:
-        raise NotImplementedError("Phase 4.1")
+        self.encoder.eval()
+        self.head.eval()
+        with torch.no_grad():
+            self._demo = self.encoder.encode_demo(demo).tokens.unsqueeze(0)
+        self._queue: deque[Action] = deque()
+        self._count = 0
 
     def act(self, obs: Obs) -> Action | None:
-        raise NotImplementedError("Phase 4.1")
+        if self.max_actions is not None and self._count >= self.max_actions:
+            return None
+        if not self._queue:
+            with torch.no_grad():
+                feat = self.encoder.encode_obs(obs).unsqueeze(0)
+                chunk = self.head(self._demo, feat)[0].cpu().numpy()
+            self._queue.extend(vec_to_action(v) for v in chunk[:self.execute])
+        self._count += 1
+        return self._queue.popleft()
