@@ -32,26 +32,16 @@ Inspect `evaluation.log` and `results/single_runs/` for failed episodes before
 reporting the means. Record the number of failed episodes and any split or
 metric differences in the reproduction report.
 
-The ZUPA [`DittoBaseline`](../zupa/models/ditto/policy.py) is a separate cloth
-trajectory transfer adapter. It calls the authors' LoFTR 3D warp, then follows
-a visible landmark path from one demonstration through ZUPA's `Action` type.
-It requires a measured initial gripper position, aligned RGB/depth/calibration,
-and visible world-frame landmarks. It is not the published rigid-object policy
-or evidence that Table II has been reproduced. The shared harness currently
-lacks a working simulator, so cloth rollout remains to be integrated there.
-
 Official source: https://github.com/robot-learning-freiburg/DITTO
 
 ## Linear tracking
 
-Implementation commit: `1cc5a91` (reproduction scripts and cloth policy adapter).
-The code is pushed; empirical reproduction and simulator integration are pending.
+This folder covers `298-66`, due October 31, 2026. The setup and evaluation
+scripts are prepared; the GPU run and measured reproduction results are pending.
 
 | Issue | Work prepared | Remaining evidence |
 |---|---|---|
 | `298-66` — Reproduce DITTO Table II on rigid objects | Setup, dataset download, evaluation, and summary scripts | Run on the GPU with the official dataset; save errors, environment, and deviations |
-| `298-81` — Run DITTO through the shared evaluation harness | LoFTR alignment and bounded action adapter in `zupa/models/ditto/policy.py` | Connect calibrated observations and measured gripper start pose; complete a simulator rollout |
-| `298-82` — Reproduction report and ACT evaluation support | Run artifact capture and result comparison | Write the report from measured results and integrate ACT with the team |
 
 For future pushes, include `Refs 298-66` or the applicable issue ID in the
 commit message. This supports Linear's GitHub commit linking when its webhook
