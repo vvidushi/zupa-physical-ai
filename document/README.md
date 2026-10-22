@@ -15,12 +15,16 @@ Team documents for ZUPA (DATA 298A/298B, Team 4).
 | File | Section | Owner |
 |---|---|---|
 | `ZUPA_1.2_Requirements.md` / `.docx` | 1.2 Project Requirements — 31 requirements with thresholds, verification methods and traceability | Vidushi |
+| [`ZUPA_1.5_Literature_Survey.docx`](ZUPA_1.5_Literature_Survey.docx) | 1.5 Literature Survey — Linear `298-46`; added in commit `bf7d28b` | Sujith |
 | `ZUPA_2.2_Methodology.md` / `.docx` | 2.2 Development Methodology — CRISP-DM mapped onto our phases | Vidushi |
 | `ZUPA_Workbook1_Plan.md` | Rubric breakdown: where the 15 points are, what each criterion needs | — |
 | `ZUPA_Workbook1_Sprint.md` | 4-day sprint to the 7 Oct deadline, day by day | — |
 
 The `.md` file is the source of truth; the `.docx` is generated from it. Edit the markdown
 and regenerate rather than hand-patching Word, or the two drift apart.
+The literature survey is currently tracked as a Word document only; no matching
+Markdown source is present in this repository. Its Linear issue is shown as
+Done on the supplied board, and the GitHub reference records the existing artifact.
 
 ## Planning
 
