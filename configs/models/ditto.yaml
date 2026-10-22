@@ -1,3 +1,7 @@
 name: ditto
 seed: 0
-# TODO: fill during the owning phase
+method: loftr_ransac
+camera_id: cam_top
+reach_tol_m: 0.01
+# Fill from the simulator's measured world-frame gripper position before rollout.
+initial_ee_pos_m: null
