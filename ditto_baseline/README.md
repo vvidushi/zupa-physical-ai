@@ -41,3 +41,20 @@ or evidence that Table II has been reproduced. The shared harness currently
 lacks a working simulator, so cloth rollout remains to be integrated there.
 
 Official source: https://github.com/robot-learning-freiburg/DITTO
+
+## Linear tracking
+
+Implementation commit: `1cc5a91` (reproduction scripts and cloth policy adapter).
+The code is pushed; empirical reproduction and simulator integration are pending.
+
+| Issue | Work prepared | Remaining evidence |
+|---|---|---|
+| `298-66` — Reproduce DITTO Table II on rigid objects | Setup, dataset download, evaluation, and summary scripts | Run on the GPU with the official dataset; save errors, environment, and deviations |
+| `298-81` — Run DITTO through the shared evaluation harness | LoFTR alignment and bounded action adapter in `zupa/models/ditto/policy.py` | Connect calibrated observations and measured gripper start pose; complete a simulator rollout |
+| `298-82` — Reproduction report and ACT evaluation support | Run artifact capture and result comparison | Write the report from measured results and integrate ACT with the team |
+
+For future pushes, include `Refs 298-66` or the applicable issue ID in the
+commit message. This supports Linear's GitHub commit linking when its webhook
+is enabled. Use `Related to 298-46` when attaching literature-survey evidence
+without changing that completed issue's status. A push alone does not establish
+that an experiment has passed.
