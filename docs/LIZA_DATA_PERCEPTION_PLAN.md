@@ -17,7 +17,7 @@ This document records current planning status only. It does not claim dataset ac
 1. Follow up on Flat’n’Fold dataset access.
    - Confirm the access-request status and available modalities.
    - Record the source, license, access conditions, and acquisition status.
-   - Status checked **2026-10-26** against repository records: the request is still listed as pending; no access confirmation is recorded here.
+   - Status: **Pending** (checked **2026-10-26** against repository records); no access confirmation is recorded here.
 
 2. Clarify IRB and consent requirements for FoldDemo-60.
    - Confirm whether recordings require IRB review, participant consent, or another institutional approval process.
