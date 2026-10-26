@@ -15,9 +15,10 @@ This document records current planning status only. It does not claim dataset ac
 ## Current priorities
 
 1. Follow up on Flat’n’Fold dataset access.
-   - Confirm the access-request status and available modalities.
-   - Record the source, license, access conditions, and acquisition status.
-   - Status: **Pending** (checked **2026-10-26** against repository records); no access confirmation is recorded here.
+   - Access granted by University of Glasgow Research Data Management via email; the temporary download link expires one week after the email. The link is intentionally not stored in this repository.
+   - License: **CC BY 4.0**.
+   - Citation: Zhuang, L., Fan, S., Ru, Y., Audonnet, F., Henderson, P. and Aragon-Camarasa, G. (2025), *Flat'n'Fold: A Diverse Multi-Modal Dataset for Garment Perception and Manipulation*, University of Glasgow, DOI: 10.5525/gla.researchdata.1881. Retrieved 2026-10-26.
+   - Status: **Access granted; download and verify files, modalities, and usage conditions.**
 
 2. Clarify IRB and consent requirements for FoldDemo-60.
    - Confirm whether recordings require IRB review, participant consent, or another institutional approval process.
@@ -32,7 +33,7 @@ This document records current planning status only. It does not claim dataset ac
 
 ## Current blockers
 
-- **Flat’n’Fold access:** Repository status checked **2026-10-26**; the request remains listed as pending. Available files, annotations, licensing, and permitted usage are **to be confirmed**.
+- **Flat’n’Fold data receipt:** Access is granted, but download and verification of files, modalities, and usage conditions remain outstanding. Retrieve the data before the temporary link expires.
 - **IRB / consent for FoldDemo-60:** Repository status checked **2026-10-26**; no determination is recorded here. Requirements and approval status are **to be confirmed**.
 
 ## Expected outputs
