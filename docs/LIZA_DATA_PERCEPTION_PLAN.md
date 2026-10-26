@@ -17,12 +17,12 @@ This document records current planning status only. It does not claim dataset ac
 1. Follow up on Flat’n’Fold dataset access.
    - Confirm the access-request status and available modalities.
    - Record the source, license, access conditions, and acquisition status.
-   - Status: **To be confirmed.**
+   - Status checked **2026-10-26** against repository records: the request is still listed as pending; no access confirmation is recorded here.
 
 2. Clarify IRB and consent requirements for FoldDemo-60.
    - Confirm whether recordings require IRB review, participant consent, or another institutional approval process.
    - Do not collect or use participant recordings until requirements are confirmed.
-   - Status: **To be confirmed.**
+   - Status checked **2026-10-26** against repository records: no IRB/consent determination is recorded here; requirements remain to be confirmed.
 
 3. Review the shared data contract.
    - Review the shared `Obs`, `Action`, `Demo`, and `Landmark` formats.
@@ -32,8 +32,8 @@ This document records current planning status only. It does not claim dataset ac
 
 ## Current blockers
 
-- **Flat’n’Fold access:** Pending. Available files, annotations, licensing, and permitted usage are **to be confirmed**.
-- **IRB / consent for FoldDemo-60:** Requirements and approval status are **to be confirmed**.
+- **Flat’n’Fold access:** Repository status checked **2026-10-26**; the request remains listed as pending. Available files, annotations, licensing, and permitted usage are **to be confirmed**.
+- **IRB / consent for FoldDemo-60:** Repository status checked **2026-10-26**; no determination is recorded here. Requirements and approval status are **to be confirmed**.
 
 ## Expected outputs
 
