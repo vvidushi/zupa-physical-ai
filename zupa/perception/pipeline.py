@@ -23,6 +23,10 @@ def segment_garment(rgb: np.ndarray, background: np.ndarray | None = None) -> np
     image = np.asarray(rgb)
     if image.ndim != 3 or image.shape[-1] != 3:
         raise ValueError("rgb must have shape (H, W, 3)")
+    if image.shape[0] == 0 or image.shape[1] == 0:
+        raise ValueError("rgb must have non-empty height and width")
+    if not np.all(np.isfinite(image)):
+        raise ValueError("rgb must contain only finite values")
     if image.dtype != np.uint8:
         image = np.clip(image, 0, 255).astype(np.uint8)
 
@@ -48,8 +52,9 @@ def segment_garment(rgb: np.ndarray, background: np.ndarray | None = None) -> np
 
     # Drop isolated pixels without requiring OpenCV/scipy at import time.
     if h >= 3 and w >= 3:
+        padded_mask = np.pad(mask, 1, mode="constant", constant_values=False)
         neighbours = sum(
-            mask[dy:h + dy, dx:w + dx]
+            padded_mask[1 + dy:1 + dy + h, 1 + dx:1 + dx + w]
             for dy in (-1, 0, 1) for dx in (-1, 0, 1)
             if (dy, dx) != (0, 0)
         )
@@ -92,6 +97,25 @@ def detect_landmarks(mask: np.ndarray, depth: np.ndarray | None = None,
     binary = np.asarray(mask).astype(bool)
     if binary.ndim != 2:
         raise ValueError("mask must have shape (H, W)")
+    if binary.shape[0] == 0 or binary.shape[1] == 0:
+        raise ValueError("mask must have non-empty height and width")
+
+    if depth is not None:
+        depth = np.asarray(depth)
+        if depth.ndim != 2 or depth.shape != binary.shape:
+            raise ValueError("depth must have shape (H, W) matching mask")
+    if cam_K is not None:
+        cam_K = np.asarray(cam_K)
+        if cam_K.shape != (3, 3):
+            raise ValueError("cam_K must have shape (3, 3)")
+        fx, fy = cam_K[0, 0], cam_K[1, 1]
+        if not np.all(np.isfinite(cam_K)) or fx == 0 or fy == 0:
+            raise ValueError("cam_K must be finite with non-zero focal lengths")
+    if cam_T is not None:
+        cam_T = np.asarray(cam_T)
+        if cam_T.shape != (4, 4) or not np.all(np.isfinite(cam_T)):
+            raise ValueError("cam_T must be a finite (4, 4) matrix")
+
     ys, xs = np.where(binary)
     if len(xs) == 0:
         x0 = y0 = 0.0
@@ -115,7 +139,8 @@ def detect_landmarks(mask: np.ndarray, depth: np.ndarray | None = None,
     landmarks: dict[str, Landmark] = {}
     for name in LANDMARK_NAMES:
         uv = np.array(points[name], dtype=np.float32)
-        vi, ui = np.clip(np.rint(uv).astype(int), [0, 0], np.array(binary.shape) - 1)
+        ui = int(np.clip(np.rint(uv[0]), 0, binary.shape[1] - 1))
+        vi = int(np.clip(np.rint(uv[1]), 0, binary.shape[0] - 1))
         visible = bool(binary[vi, ui])
         landmarks[name] = Landmark(
             xyz=_pixel_xyz(uv, depth, cam_K, cam_T),
@@ -130,8 +155,11 @@ def perceive(rgb: np.ndarray, depth: np.ndarray | None = None,
              cam_K: np.ndarray | None = None, cam_T: np.ndarray | None = None,
              t: float = 0.0, camera_id: str = "cam_front") -> Obs:
     """Run the pilot and return one shared-contract observation."""
-    image = np.asarray(rgb, dtype=np.uint8)
-    mask = segment_garment(image)
+    raw_image = np.asarray(rgb)
+    mask = segment_garment(raw_image)
+    # Clip before casting: direct float-to-uint8 conversion wraps out-of-range
+    # values and would make the stored RGB disagree with the segmented image.
+    image = np.clip(raw_image, 0, 255).astype(np.uint8)
     h, w = mask.shape
     K = np.asarray(cam_K if cam_K is not None else
                    [[500.0, 0.0, w / 2], [0.0, 500.0, h / 2], [0.0, 0.0, 1.0]], dtype=np.float32)
