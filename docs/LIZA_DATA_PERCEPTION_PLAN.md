@@ -19,10 +19,10 @@ This document records current planning status only. It does not claim dataset ac
    - Record the source, license, access conditions, and acquisition status.
    - Status: **To be confirmed.**
 
-2. Clarify IRB and consent requirements for FoldDemo-60.
-   - Confirm whether recordings require IRB review, participant consent, or another institutional approval process.
-   - Do not collect or use participant recordings until requirements are confirmed.
-   - Status: **To be confirmed.**
+2. Follow the written IRB decision for FoldDemo-60.
+   - IRB review status: **Approved**, as reported by Liza on 2026-11-02. The approval document, scope, and conditions have not been provided to this repository.
+   - Before recording, follow the decision's approved participant-consent and data-handling terms. Approval alone does not document any participant's consent.
+   - Participant consent and recording status: **To be confirmed.**
 
 3. Review the shared data contract.
    - Review the shared `Obs`, `Action`, `Demo`, and `Landmark` formats.
@@ -33,7 +33,7 @@ This document records current planning status only. It does not claim dataset ac
 ## Current blockers
 
 - **Flat’n’Fold access:** Pending. Available files, annotations, licensing, and permitted usage are **to be confirmed**.
-- **IRB / consent for FoldDemo-60:** Requirements and approval status are **to be confirmed**.
+- **FoldDemo-60 participant consent:** IRB approval was reported by Liza on 2026-11-02; follow the written decision's consent and recording conditions before collecting participant data. No completed participant consents are recorded here.
 
 ## Expected outputs
 
@@ -61,7 +61,7 @@ This document records current planning status only. It does not claim dataset ac
 ## Team next steps
 
 1. Confirm the Flat’n’Fold access request and document the result.
-2. Confirm institutional IRB and consent requirements before recording FoldDemo-60 participants.
+2. Follow the written IRB approval and its participant-consent requirements before recording FoldDemo-60 participants.
 3. Review and ratify the shared `Obs`, `Action`, `Demo`, and landmark contract with the team.
 4. Agree on a landmark-visibility and confidence-labeling convention.
 5. Once a permitted source is available, inspect a small sample and report only observed dataset statistics.
