@@ -1,0 +1,16 @@
+{
+  "source": "sample",
+  "sha256": null,
+  "date_obtained": "2026-11-03",
+  "produced_file": "data/processed/demos/vrfolding_demos.jsonl",
+  "stats": {
+    "total": 2,
+    "passed": 2,
+    "failed": 0,
+    "pass_rate": 1.0,
+    "frames_total": 8,
+    "actions_total": 6,
+    "mean_frames": 4.0,
+    "gate_pass": true
+  }
+}
