@@ -1,0 +1,16 @@
+{
+  "source": "sample",
+  "sha256": null,
+  "date_obtained": "2026-11-03",
+  "produced_file": "data/processed/perception/flatnfold_landmarks.jsonl",
+  "stats": {
+    "total": 4,
+    "mapped": 4,
+    "unmapped": 0,
+    "map_rate": 1.0,
+    "points_total": 9,
+    "points_mapped": 8,
+    "point_map_rate": 0.8888888888888888,
+    "gate_pass": true
+  }
+}
