@@ -1,0 +1,26 @@
+Gym has been unmaintained since 2022 and does not support NumPy 2.0 amongst other critical functionality.
+Please upgrade to Gymnasium, the maintained drop-in replacement of Gym, or contact the authors of your software and request that they upgrade.
+See the migration guide at https://gymnasium.farama.org/introduction/migration_guide/ for additional information.
+In /opt/zupa-softgym/lib/python3.10/site-packages/matplotlib/mpl-data/stylelib/classic.mplstyle: 'parseString' deprecated - use 'parse_string'
+In /opt/zupa-softgym/lib/python3.10/site-packages/matplotlib/mpl-data/stylelib/classic.mplstyle: 'resetCache' deprecated - use 'reset_cache'
+Compute Device: NVIDIA RTX PRO 4000 Blackwell
+
+Pyflex init done!
+config 0: {'default_camera': {'pos': array([-0.  ,  0.82,  0.82]), 'angle': array([ 0.        , -0.78539816,  0.        ]), 'width': 720, 'height': 720}}
+{
+  "backend": "softgym",
+  "particle_count": 3185,
+  "mean_height_before_gravity": 0.09233874082565308,
+  "mean_height_after_gravity": 0.005009200889617205,
+  "rgb_shape": [
+    480,
+    640,
+    3
+  ],
+  "finite_particles": true,
+  "measured_picker_delta": [
+    0.009999999776482582,
+    0.0,
+    0.0
+  ]
+}

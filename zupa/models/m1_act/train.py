@@ -53,14 +53,21 @@ class ChunkDataset(Dataset):
     def __init__(self, episodes: list[Episode], encoder: DemoEncoder, split: str = "train",
                  horizon: int = ACTION_CHUNK):
         assert_not_heldout({e.procedure_id for e in episodes}, split)
+        assert_not_heldout({e.demo.procedure_id for e in episodes}, split)
         self.items = []
         for ep in episodes:
+            if ep.demo.procedure_id != ep.procedure_id:
+                raise ValueError("training demo and rollout must have the same procedure_id")
             demo = encoder.encode_demo(ep.demo).tokens.cpu()
             obs = encoder.encode_frames([s.obs for s in ep.steps]).cpu()
             for t in range(len(ep.steps)):
                 acts, pad = chunk(ep.steps, t, horizon)
                 self.items.append({
                     "demo_tokens": demo, "obs_feat": obs[t],
+                    "obs_t": torch.tensor([ep.steps[t].obs.t], dtype=torch.float32),
+                    "prev_action": torch.from_numpy(
+                        action_to_vec(ep.steps[t - 1].action).astype(np.float32)
+                        if t else np.zeros(ACTION_DIM, dtype=np.float32)),
                     "actions": torch.from_numpy(acts), "is_pad": torch.from_numpy(pad),
                 })
 
@@ -83,6 +90,8 @@ class ActionChunkHead(nn.Module):
         super().__init__()
         self.horizon, self.use_demo = horizon, use_demo
         self.proj = nn.Linear(feat_dim, d_model)
+        self.time_proj = nn.Linear(1, d_model)
+        self.prev_action_proj = nn.Linear(ACTION_DIM, d_model)
         self.pos = nn.Parameter(torch.zeros(demo_frames + 1 + horizon, d_model))
         self.queries = nn.Parameter(torch.zeros(horizon, d_model))
         nn.init.normal_(self.pos, std=0.02)
@@ -92,11 +101,17 @@ class ActionChunkHead(nn.Module):
         self.body = nn.TransformerEncoder(layer, layers, enable_nested_tensor=False)
         self.out = nn.Linear(d_model, ACTION_DIM)
 
-    def forward(self, demo_tokens: torch.Tensor, obs_feat: torch.Tensor) -> torch.Tensor:
-        """(B, T, D), (B, D) -> (B, H, 7) normalised actions."""
+    def forward(self, demo_tokens: torch.Tensor, obs_feat: torch.Tensor,
+                obs_t: torch.Tensor | None = None,
+                prev_action: torch.Tensor | None = None) -> torch.Tensor:
+        """Demo, image, time, and previous command -> (B, H, 7) actions."""
         b, t = demo_tokens.shape[:2]
         demo = self.proj(demo_tokens) + self.pos[:t]
         obs = self.proj(obs_feat).unsqueeze(1) + self.pos[t:t + 1]
+        if obs_t is not None:
+            obs = obs + self.time_proj(obs_t).unsqueeze(1)
+        if prev_action is not None:
+            obs = obs + self.prev_action_proj(prev_action).unsqueeze(1)
         q = self.queries.expand(b, -1, -1) + self.pos[t + 1:t + 1 + self.horizon]
         seq = torch.cat([demo, obs, q] if self.use_demo else [obs, q], dim=1)
         return self.out(self.body(seq)[:, -self.horizon:])
@@ -111,12 +126,13 @@ def chunk_loss(pred: torch.Tensor, actions: torch.Tensor, is_pad: torch.Tensor) 
 
 def train_step(head: ActionChunkHead, batch: dict, optimizer: torch.optim.Optimizer) -> float:
     head.train()
-    pred = head(batch["demo_tokens"], batch["obs_feat"])
+    pred = head(batch["demo_tokens"], batch["obs_feat"], batch.get("obs_t"),
+                batch.get("prev_action"))
     loss = chunk_loss(pred, batch["actions"], batch["is_pad"])
     optimizer.zero_grad()
     loss.backward()
     optimizer.step()
-    return float(loss)
+    return float(loss.detach())
 
 
 def scripted_episode(env, procedure_id: str, level: str = "L0", seed: int = 0,

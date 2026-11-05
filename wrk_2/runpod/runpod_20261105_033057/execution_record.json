@@ -1,0 +1,14 @@
+{
+  "training_wall_seconds": 171.0,
+  "training_process_exit": 0,
+  "gpu": "NVIDIA RTX PRO 4000 Blackwell",
+  "training_gpu_samples_percent": [
+    7,
+    7,
+    7,
+    6,
+    11
+  ],
+  "training_gpu_memory_mib": 622,
+  "completed_gpu_memory_mib": 2
+}
