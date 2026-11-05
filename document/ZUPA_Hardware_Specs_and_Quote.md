@@ -5,6 +5,22 @@
 Hardware is **optional**. The core ZUPA comparison runs fully in simulation. This hardware supports the
 small physical demonstration at the end of 298B (Workbook 1, §2.4).
 
+**Plan: borrow from SJSU first, buy only if needed.** We are asking the department and lab what they already have.
+Sections 1 and 2 say what we need, so equivalent equipment can be matched. The quote in section 3 is the
+**fallback** if SJSU can't provide it.
+
+## 0. Request to SJSU (any of these would work)
+
+| We need | Acceptable from SJSU |
+|---|---|
+| 2 robot arms with grippers for two-handed folding | SO-100/SO-101 arms, or any small tabletop arm with a gripper and a Python or ROS interface |
+| A way to teleoperate them (to record demonstrations) | Leader arms, or a teleoperation setup the lab already uses |
+| 3 RGB-D cameras | Intel RealSense D415/D435/D455, or similar depth cameras |
+| A table workspace of about 1 m × 1 m | Any lab bench with an emergency stop |
+
+If SJSU provides all of this, the cost to the project is **$0**. If it provides only some of it, we buy only the
+missing items from section 3.
+
 ## 1. What we need and why
 
 | Item | Qty | Purpose |
@@ -25,7 +41,7 @@ so 2 kits give 2 + 2. Bimanual teleoperation in LeRobot needs two leaders anyway
 | RealSense D435 | Stereo depth plus an RGB camera; USB-C; supported by `pyrealsense2`; indoor range of about 0.3–3 m, which covers a tabletop |
 | Host computer | Any team laptop running Linux or macOS with USB 3 ports. Training stays on the GPU cluster or RunPod |
 
-## 3. Quote (estimated, November 2026)
+## 3. Fallback quote if we have to buy (estimated, November 2026)
 
 | Item | Qty | Unit price | Total |
 |---|---|---|---|
@@ -47,7 +63,7 @@ check the camera price with the university's preferred supplier.**
 
 ## 4. Before buying
 
-1. **Check the lab first.** If SJSU already has a supported arm or workcell, use it and skip the arms (saves about $675).
+1. **Wait for SJSU's answer (section 0).** Buy only what SJSU can't lend. Arms from the lab save about $675; cameras save about $942.
 2. **Assembly time.** SO-101 needs physical assembly, motor setup and calibration. Plan about one week before any demo.
 3. **Safety.** Set up an emergency stop and a clear workspace before powering the arms.
 4. **Fallback.** If hardware isn't approved by early 298B, the project stays simulation-only. Nothing in the core comparison depends on it.
