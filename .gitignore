@@ -26,3 +26,5 @@ venv/
 
 # Local Claude Code skills (vendored full clones; kept local, never committed)
 .claude/
+
+.status_doc/

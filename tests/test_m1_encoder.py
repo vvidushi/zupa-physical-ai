@@ -69,6 +69,12 @@ def test_dataset_refuses_held_out_procedures(encoder, episode):
     leaked = dataclasses.replace(episode, procedure_id="fold_tshirt_military")   # held out
     with pytest.raises(HeldOutLeakError):
         ChunkDataset([episode, leaked], encoder, split="train")
+    leaked_demo = dataclasses.replace(episode.demo, procedure_id="fold_tshirt_military")
+    with pytest.raises(HeldOutLeakError):
+        ChunkDataset([dataclasses.replace(episode, demo=leaked_demo)], encoder, split="train")
+    wrong_dev_demo = dataclasses.replace(episode.demo, procedure_id="fold_towel_half")
+    with pytest.raises(ValueError, match="same procedure_id"):
+        ChunkDataset([dataclasses.replace(episode, demo=wrong_dev_demo)], encoder, split="train")
 
 
 def test_training_reduces_loss_and_leaves_encoder_untouched(encoder, episode):
@@ -89,6 +95,25 @@ def test_no_demo_ablation_runs(encoder, episode):
     batch = collate([data[0], data[1]])
     head = ActionChunkHead(encoder.dim, d_model=64, layers=1, heads=4, use_demo=False)
     assert head(batch["demo_tokens"], batch["obs_feat"]).shape == (2, ACTION_CHUNK, 7)
+
+
+def test_chunk_dataset_and_head_use_observation_time_and_previous_action(encoder, episode):
+    data = ChunkDataset([episode], encoder)
+    assert data[0]["obs_t"].shape == (1,)
+    assert data[0]["obs_t"].item() == pytest.approx(episode.steps[0].obs.t)
+    assert np.allclose(data[0]["prev_action"].numpy(), 0)
+    assert np.allclose(data[1]["prev_action"].numpy(),
+                       action_to_vec(episode.steps[0].action))
+    head = ActionChunkHead(encoder.dim, d_model=64, layers=1, heads=4).eval()
+    item = data[0]
+    with torch.no_grad():
+        args = (item["demo_tokens"].unsqueeze(0), item["obs_feat"].unsqueeze(0))
+        previous = item["prev_action"].unsqueeze(0)
+        a = head(*args, torch.tensor([[0.0]]), previous)
+        b = head(*args, torch.tensor([[1.0]]), previous)
+        c = head(*args, torch.tensor([[0.0]]), torch.ones_like(previous))
+    assert not torch.allclose(a, b)
+    assert not torch.allclose(a, c)
 
 
 def test_policy_runs_through_the_harness_without_updating_weights(encoder, episode):

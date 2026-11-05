@@ -18,6 +18,8 @@ dependencies = [
 [project.optional-dependencies]
 dev = ["pytest>=8.0", "ruff>=0.5"]
 models = ["torch>=2.2", "torchvision>=0.17"]   # Models 1-2: shared demo encoder + heads
+experiments = ["torch>=2.2", "torchvision>=0.17", "matplotlib>=3.8"]
+notebook = ["torch>=2.2", "torchvision>=0.17", "matplotlib>=3.8", "ipykernel>=6.29", "nbclient>=0.10", "jupytext>=1.16"]
 
 [tool.setuptools.packages.find]
 include = ["zupa*"]

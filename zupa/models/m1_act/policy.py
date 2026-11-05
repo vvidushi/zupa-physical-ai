@@ -12,12 +12,13 @@ from __future__ import annotations
 
 from collections import deque
 
+import numpy as np
 import torch
 
 from zupa.interfaces.schema import Action, Demo, Obs
 from zupa.models.base import ZeroUpdatePolicy
 from zupa.models.encoder import DemoEncoder
-from zupa.models.m1_act.train import ActionChunkHead, vec_to_action
+from zupa.models.m1_act.train import ACTION_DIM, ActionChunkHead, action_to_vec, vec_to_action
 
 
 class DemoConditionedACT(ZeroUpdatePolicy):
@@ -36,6 +37,7 @@ class DemoConditionedACT(ZeroUpdatePolicy):
             self._demo = self.encoder.encode_demo(demo).tokens.unsqueeze(0)
         self._queue: deque[Action] = deque()
         self._count = 0
+        self._previous = np.zeros(ACTION_DIM, dtype=np.float32)
 
     def act(self, obs: Obs) -> Action | None:
         if self.max_actions is not None and self._count >= self.max_actions:
@@ -43,7 +45,12 @@ class DemoConditionedACT(ZeroUpdatePolicy):
         if not self._queue:
             with torch.no_grad():
                 feat = self.encoder.encode_obs(obs).unsqueeze(0)
-                chunk = self.head(self._demo, feat)[0].cpu().numpy()
+                time = torch.tensor([[obs.t]], dtype=feat.dtype, device=feat.device)
+                previous = torch.tensor(self._previous, dtype=feat.dtype,
+                                        device=feat.device).unsqueeze(0)
+                chunk = self.head(self._demo, feat, time, previous)[0].cpu().numpy()
             self._queue.extend(vec_to_action(v) for v in chunk[:self.execute])
         self._count += 1
-        return self._queue.popleft()
+        action = self._queue.popleft()
+        self._previous = action_to_vec(action).astype(np.float32)
+        return action
