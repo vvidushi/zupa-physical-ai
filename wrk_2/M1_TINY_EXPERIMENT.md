@@ -1,5 +1,7 @@
 # Model 1 tiny-set result (298-83)
 
+Linear issue: [298-83](https://linear.app/298a-team-4-zupa-physical-ai/issue/298-83/overfit-a-tiny-dataset-to-prove-act-training-works).
+
 Completed RunPod run on 10 SoftGym development episodes. LeRobot 0.6.1 ACT,
 frozen shared ResNet18 features, CUDA. This is teacher-forced memorization of
 those 10 episodes. It is not a rollout-success or human-video result.
