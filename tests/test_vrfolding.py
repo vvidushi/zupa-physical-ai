@@ -6,11 +6,24 @@ import pytest
 from zupa.data.vrfolding import (
     _quat_to_rotvec,
     frames_to_actions,
+    group_vr_frames,
     load_vrfolding,
     normalize_trajectory,
     subsample,
+    vr_frame_to_ee,
 )
 from zupa.interfaces.constants import DEMO_FRAMES, MAX_D_POS, MAX_D_ROT
+
+
+def _vr_frame(wrist_pos, grip=-1, hand="right"):
+    """A synthetic real-schema VR-Folding frame: 25 hand joints, wrist = joint 0."""
+    pos = np.zeros((25, 3), dtype=float)
+    pos[0] = wrist_pos
+    eul = np.zeros((25, 3), dtype=float)
+    return {
+        "hand_pose": {f"{hand}_hand_pos": pos.tolist(), f"{hand}_hand_euler": eul.tolist()},
+        "grip_vertex_id": {f"{hand}_grip_vertex_id": [grip]},
+    }
 
 
 def test_frames_to_actions_count_and_delta():
@@ -109,3 +122,57 @@ def test_field_overrides():
     assert rec["garment"] == "shirt"
     assert len(rec["actions"]) == 1
     assert rec["actions"][0]["gripper"] == 1.0
+
+
+# --- real VR-Folding (GarmentTracking) schema -------------------------------
+
+def test_vr_frame_to_ee_uses_wrist_and_grip():
+    f = _vr_frame([0.1, 0.2, 0.3], grip=42)       # grasping
+    ee = vr_frame_to_ee(f, hand="right")
+    assert ee["pos"] == [0.1, 0.2, 0.3]            # wrist (joint 0)
+    assert ee["gripper"] == 1.0                     # grip vertex set
+    assert ee["rot"] == [0.0, 0.0, 0.0]            # zero euler -> zero rotvec
+
+
+def test_vr_frame_grip_absent_is_open():
+    ee = vr_frame_to_ee(_vr_frame([0, 0, 0], grip=-1), hand="right")
+    assert ee["gripper"] == 0.0
+
+
+def test_group_vr_frames_orders_and_splits_by_take():
+    named = [
+        ("00068_Tshirt_000000_000001", _vr_frame([0.01, 0, 0])),  # out of order
+        ("00068_Tshirt_000000_000000", _vr_frame([0.00, 0, 0], grip=5)),
+        ("00070_Pants_000000_000000", _vr_frame([1.0, 0, 0])),    # different take
+    ]
+    recs = group_vr_frames(named, hand="right")
+    assert len(recs) == 2
+    tshirt = next(r for r in recs if r["category"] == "Tshirt")
+    assert r0_before_r1(tshirt)  # frame 0 then frame 1
+    assert tshirt["procedure"] == "fold"
+
+
+def r0_before_r1(rec):
+    return rec["frames"][0]["pos"] == [0.0, 0.0, 0.0] and rec["frames"][1]["pos"] == [0.01, 0.0, 0.0]
+
+
+def test_real_schema_zarr_end_to_end(tmp_path):
+    zarr = pytest.importorskip("zarr")
+    store = tmp_path / "vr.zarr"
+    root = zarr.open(str(store), mode="w")
+    # Two frames of one take; wrist moves, grasp engages on frame 1.
+    for fi, (x, grip) in enumerate([(0.0, -1), (0.02, 77)]):
+        g = root.create_group(f"00068_Tshirt_000000_{fi:06d}")
+        hp = g.create_group("hand_pose")
+        pos = np.zeros((25, 3)); pos[0, 0] = x
+        hp.array("right_hand_pos", pos)
+        hp.array("right_hand_euler", np.zeros((25, 3)))
+        gv = g.create_group("grip_vertex_id")
+        gv.array("right_grip_vertex_id", np.array([grip]))
+    records, stats = load_vrfolding(store, hand="right")
+    assert stats["total"] == 1
+    assert stats["pass_rate"] == 1.0
+    rec = records[0]
+    assert rec["source"] == "vrfolding"
+    assert rec["actions"][0]["d_pos"][0] == pytest.approx(0.02)
+    assert rec["actions"][0]["gripper"] == 1.0  # grasp on destination frame

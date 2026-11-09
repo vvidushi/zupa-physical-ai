@@ -80,6 +80,8 @@ def main() -> int:
     ap.add_argument("--grip-field", help="override gripper field")
     ap.add_argument("--garment-field", help="override garment-id field")
     ap.add_argument("--proc-field", help="override procedure/label field")
+    ap.add_argument("--hand", default="right", choices=("left", "right"),
+                    help="hand used as the end-effector for the real VR-Folding zarr schema")
     ap.add_argument("--self-test", action="store_true", help="run on the built-in sample")
     args = ap.parse_args()
 
@@ -94,14 +96,14 @@ def main() -> int:
         sample = REPO_ROOT / "data" / "raw" / "vrfolding" / "_sample.jsonl"
         sample.parent.mkdir(parents=True, exist_ok=True)
         sample.write_text("\n".join(json.dumps(r) for r in _SAMPLE))
-        records, stats = load_vrfolding(sample, **fields)
+        records, stats = load_vrfolding(sample, hand=args.hand, **fields)
         source = "sample"
     else:
         if not args.input.exists():
             print(f"ERROR: {args.input} not found. Download first: "
                   f"python scripts/download_vrfolding.py", file=sys.stderr)
             return 2
-        records, stats = load_vrfolding(args.input, **fields)
+        records, stats = load_vrfolding(args.input, hand=args.hand, **fields)
         try:
             source = str(args.input.resolve().relative_to(REPO_ROOT))
         except ValueError:
