@@ -66,7 +66,7 @@ _VERB_LEXICON: dict[str, str] = {
     "grasp": "grasp", "grab": "grasp", "pick": "grasp", "hold": "grasp",
     "take": "grasp", "pinch": "grasp",
     "fold": "fold", "bring": "fold", "lay": "fold", "place": "fold",
-    "bend": "fold", "flip": "fold",
+    "bend": "fold", "flip": "fold", "tuck": "fold",
     "smooth": "smooth", "flatten": "smooth", "press": "smooth", "spread": "smooth",
     "release": "release", "drop": "release", "let go": "release", "ungrasp": "release",
 }
@@ -167,6 +167,7 @@ def _parse_clause(clause: str, prev_landmark: str | None) -> Operation | str:
             if m:
                 src_part, dst_part = clause[: m.start()], clause[m.end():]
                 break
+        fold_line_dst = _find_fold_line(dst_part)
         src = _find_landmark(src_part)
         if src is None:
             # Implicit source: a pronoun ("fold it to ..."), or an explicit
@@ -176,9 +177,13 @@ def _parse_clause(clause: str, prev_landmark: str | None) -> Operation | str:
             has_dst = bool(dst_part.strip())
             if prev_landmark is not None and (has_pronoun or has_dst):
                 src = prev_landmark
+            elif fold_line_dst is not None:
+                # "fold along fold line N" with no named source: the fold pivots
+                # on the centerline, so that is the implicit source landmark.
+                src = "centerline"
             else:
                 return f"fold with no recognizable source landmark in {clause!r}"
-        dst = _find_fold_line(dst_part) or _find_landmark(dst_part)
+        dst = fold_line_dst or _find_landmark(dst_part)
         if dst is None:
             # "fold in half" / "fold over" with no named target -> centerline.
             dst = "centerline"

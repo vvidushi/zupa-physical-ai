@@ -1,0 +1,57 @@
+# Hand-written proxy corpus of BiFold-style templated folding instructions.
+# Used to track the 298A parse-rate gate (>=90% parse-to-valid-DSL) until the
+# real BiFold NL annotations are downloaded (298-85 / BiFold ingest), at which
+# point the gate re-runs on them via scripts/ingest_bifold.py.
+#
+# Lines starting with '#' and blank lines are ignored. Every other line is one
+# instruction. The tail is a documented minority of abstract whole-garment folds
+# that the corner-based DSL intentionally does NOT express -> explicit rejects.
+
+# --- corner-to-corner folds ---
+Fold the top-left corner to the bottom-right corner.
+Fold the top-right corner onto the bottom-left corner.
+Fold the bottom-left corner up to the top-right corner.
+Fold the bottom-right corner to the top-left corner.
+Fold the upper-left corner to the lower-right corner, then smooth the garment.
+
+# --- grasp-then-fold with pronoun coreference ---
+Grasp the top-left corner and fold it to the center.
+Grasp the top-right corner, then fold it to the centerline.
+Pick up the left sleeve and fold it over the centerline.
+Pick up the right sleeve, then fold it to the center.
+Grasp the top-left corner, fold to the center, and release.
+Grasp the bottom-right corner, fold it to the top-left corner, then release the gripper.
+Grasp the collar with the left hand and fold it to the hem.
+Grab the top left corner and fold it down.
+
+# --- part-to-target folds ---
+Take the left cuff and fold it toward the middle.
+Take the right cuff and fold it to the middle.
+Grab the collar and bring it down to the hem.
+Hold the right shoulder and fold it to the left shoulder.
+Hold the left shoulder and bring it to the right shoulder.
+Fold the left sleeve inward, then fold the right sleeve inward.
+Bring the left hem to the right hem.
+Pinch the right cuff and lay it on the centerline.
+Fold the right sleeve to the left sleeve.
+Fold the neckline to the hem.
+Fold the left hem to the centerline, then smooth the center.
+
+# --- fold-line folds ---
+Fold along fold line 0.
+Fold the top-left corner along fold line 1.
+Fold the collar along fold line 2.
+
+# --- smooth / release ---
+Smooth the garment.
+Press the garment flat.
+Flatten the collar.
+Spread the fabric with the right hand.
+Release the gripper.
+Let go of the fabric.
+Tuck the left cuff to the centerline.
+
+# --- known-unsupported tail: abstract whole-garment folds (explicit rejects) ---
+Fold the garment in half.
+Fold the shirt lengthwise.
+Roll the garment from the bottom.
