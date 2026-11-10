@@ -277,26 +277,26 @@ def render_report(index: dict) -> str:
         "",
         "## Observed inventory",
         "",
-        f"- Archives indexed: {len(index['archives'])}; compressed ZIP bytes: "
-        f"{compressed_bytes:,} ({compressed_bytes / 2**30:.1f} GiB).",
+        (f"- Archives indexed: {len(index['archives'])}; compressed ZIP bytes: "
+         f"{compressed_bytes:,} ({compressed_bytes / 2**30:.1f} GiB)."),
         f"- Sessions: {len(rows)} (human {by_kind['human']}; robot {by_kind['robot']}).",
         f"- Named garment groups: {len({r['garment_key'] for r in rows})}.",
-        f"- Primary RGB frames: {sum(r['rgb_frames'] for r in rows):,}; depth frames: "
-        f"{sum(r['depth_frames'] for r in rows):,}; exact timestamp pairs: "
-        f"{sum(r['paired_timestamps'] for r in rows):,}.",
-        f"- Unpaired primary-camera timestamps: RGB-only "
-        f"{sum(r['rgb_only_timestamps'] for r in rows):,}, depth-only "
-        f"{sum(r['depth_only_timestamps'] for r in rows):,}.",
-        f"- Sessions with the expected action CSV: "
-        f"{sum(r['has_action_csv'] for r in rows)}/{len(rows)}.",
-        f"- Sessions with a failed/missing sampled RGB-D read: "
-        f"{sum(r['sample_error'] is not None for r in rows)}/{len(rows)}.",
-        f"- T-shirt groups in separate grasp-point ZIP: "
-        f"{len(index['grasp_point']['tshirt_garment_groups']) if index['grasp_point'] else 0}"
-        " (not demonstration sessions).",
+        (f"- Primary RGB frames: {sum(r['rgb_frames'] for r in rows):,}; depth frames: "
+         f"{sum(r['depth_frames'] for r in rows):,}; exact timestamp pairs: "
+         f"{sum(r['paired_timestamps'] for r in rows):,}."),
+        (f"- Unpaired primary-camera timestamps: RGB-only "
+         f"{sum(r['rgb_only_timestamps'] for r in rows):,}, depth-only "
+         f"{sum(r['depth_only_timestamps'] for r in rows):,}."),
+        (f"- Sessions with the expected action CSV: "
+         f"{sum(r['has_action_csv'] for r in rows)}/{len(rows)}."),
+        (f"- Sessions with a failed/missing sampled RGB-D read: "
+         f"{sum(r['sample_error'] is not None for r in rows)}/{len(rows)}."),
+        (f"- T-shirt groups in separate grasp-point ZIP: "
+         f"{len(index['grasp_point']['tshirt_garment_groups']) if index['grasp_point'] else 0}"
+         " (not demonstration sessions)."),
         "",
-        "| Source kind | Sessions | RGB frames | Depth frames | Exact pairs | "
-        "RGB-only | Depth-only |",
+        ("| Source kind | Sessions | RGB frames | Depth frames | Exact pairs | "
+         "RGB-only | Depth-only |"),
         "|---|---:|---:|---:|---:|---:|---:|",
     ]
     for kind in ("human", "robot"):
@@ -310,8 +310,8 @@ def render_report(index: dict) -> str:
         )
     lines.extend([
         "",
-        f"Primary RGB frames per session: min {min(frame_counts)}; "
-        f"median {statistics.median(frame_counts):g}; max {max(frame_counts)}.",
+        (f"Primary RGB frames per session: min {min(frame_counts)}; "
+         f"median {statistics.median(frame_counts):g}; max {max(frame_counts)}."),
         "",
         "| Garment category | Sessions |",
         "|---|---:|",
@@ -326,9 +326,9 @@ def render_report(index: dict) -> str:
                  for split in ("train", "val", "test"))
     if spans:
         lines.extend(["", "Primary RGB timestamp span per session (capture span, **not**",
-                      "validated episode duration): "
-                      f"min {min(spans):.1f} s; median {statistics.median(spans):.1f} s; "
-                      f"max {max(spans):.1f} s across {len(spans)} sessions."])
+                      ("validated episode duration): "
+                       f"min {min(spans):.1f} s; median {statistics.median(spans):.1f} s; "
+                       f"max {max(spans):.1f} s across {len(spans)} sessions.")])
     lines.extend([
         "", "## Quality findings and decisions", "",
         "- Exact timestamp pairing and sampled PNG reads are preliminary checks only;",

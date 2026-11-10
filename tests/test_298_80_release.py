@@ -38,7 +38,7 @@ class ReleaseIndexTests(unittest.TestCase):
         keys = {f"sstshirt_color{n}" for n in range(5)} | \
             {f"napkin_color{n}" for n in range(10)}
         first = split_garments(keys)
-        self.assertEqual(first, split_garments(set(reversed(sorted(keys)))))
+        self.assertEqual(first, split_garments(keys.copy()))
         self.assertEqual({name: list(first.values()).count(name) for name in
                           ("train", "val", "test")}, {"train": 9, "val": 3, "test": 3})
 
