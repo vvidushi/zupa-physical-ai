@@ -377,6 +377,37 @@ def load_vrfolding(
     return records, stats
 
 
+_SUBSET_GROUPS = ("hand_pose", "grip_vertex_id")
+
+
+def write_vrfolding_subset(src: Path, out: Path) -> dict:
+    """Copy only hand_pose + grip_vertex_id of a real VR-Folding zarr to `out`.
+
+    Drops the bulky point_cloud / mesh / marching_cube groups, leaving a tiny
+    derivative (the 25-joint hand arrays are ~KB/frame) that the SAME ingest
+    reads identically — so the one heavy RunPod unzip can be turned into a
+    <1 GB artifact that Colab/a laptop can re-ingest forever. Returns stats.
+    """
+    import zarr
+
+    root = zarr.open(str(src), mode="r")
+    dst = zarr.open(str(out), mode="w")
+    groups = list(root.groups()) if hasattr(root, "groups") else []
+    n = 0
+    for name, grp in groups:
+        sub = dict(grp.groups())
+        if "hand_pose" not in sub:
+            continue
+        og = dst.create_group(name)
+        for sg in _SUBSET_GROUPS:
+            if sg in sub:
+                og_sub = og.create_group(sg)
+                for k, v in sub[sg].arrays():
+                    og_sub.array(k, np.asarray(v))
+        n += 1
+    return {"frames": n}
+
+
 def sha256_of(path: Path) -> str:
     h = hashlib.sha256()
     if path.is_dir():
@@ -399,4 +430,5 @@ __all__ = [
     "sha256_of",
     "subsample",
     "vr_frame_to_ee",
+    "write_vrfolding_subset",
 ]

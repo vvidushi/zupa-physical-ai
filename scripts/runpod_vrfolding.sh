@@ -13,6 +13,11 @@
 #   VR_DATA_DIR  where to clone+stage the HF dataset   (default: /workspace/vr-folding-data)
 #   VR_VENV      CPU venv for the ingest               (default: /opt/vr)
 #   VR_HAND      end-effector hand                     (default: right)
+#   VR_SUBSET    compact hand/grip-only zarr to emit   (default: /workspace/vrfolding-handpose.zarr)
+#
+# The run also emits a <1 GB hand_pose+grip subset (point clouds/meshes dropped).
+# Upload that to HF and all future re-ingests run on Colab/a laptop — the 275 GB
+# unzip is a one-time RunPod cost.
 #
 # NOTE: unverified runbook — authored without access to the 137.8 GB data or a
 # pod. Expect to tune field names / the euler convention on first real run; if
@@ -23,6 +28,7 @@ DATASET_URL="https://huggingface.co/datasets/ZohebW/vr-folding-data"
 VR_DATA_DIR="${VR_DATA_DIR:-/workspace/vr-folding-data}"
 VR_VENV="${VR_VENV:-/opt/vr}"
 VR_HAND="${VR_HAND:-right}"
+VR_SUBSET="${VR_SUBSET:-/workspace/vrfolding-handpose.zarr}"
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 test -f "$REPO_ROOT/pyproject.toml" || { echo "run from inside the zupa repo" >&2; exit 1; }
@@ -60,10 +66,14 @@ test -x "$VR_VENV/bin/python" || python3 -m venv "$VR_VENV"
 "$VR_VENV/bin/pip" install -q --upgrade pip
 "$VR_VENV/bin/pip" install -q numpy scipy zarr pyyaml
 
-echo "== ingest -> data/manifests/vrfolding.json =="
+echo "== ingest -> data/manifests/vrfolding.json  (+ emit compact subset) =="
 cd "$REPO_ROOT"
-PYTHONPATH=. "$VR_VENV/bin/python" scripts/ingest_vrfolding.py --input "$ZARR" --hand "$VR_HAND"
+PYTHONPATH=. "$VR_VENV/bin/python" scripts/ingest_vrfolding.py \
+  --input "$ZARR" --hand "$VR_HAND" --emit-subset "$VR_SUBSET"
 
+echo
+echo "== Push the <1 GB subset to HF so future ingests skip RunPod entirely: =="
+echo "   huggingface-cli upload ZohebW/vr-folding-handpose '$VR_SUBSET' --repo-type dataset"
 echo
 echo "== DONE. Review the manifest, then commit ONLY it: =="
 echo "   cat data/manifests/vrfolding.json"

@@ -11,6 +11,7 @@ from zupa.data.vrfolding import (
     normalize_trajectory,
     subsample,
     vr_frame_to_ee,
+    write_vrfolding_subset,
 )
 from zupa.interfaces.constants import DEMO_FRAMES, MAX_D_POS, MAX_D_ROT
 
@@ -176,3 +177,34 @@ def test_real_schema_zarr_end_to_end(tmp_path):
     assert rec["source"] == "vrfolding"
     assert rec["actions"][0]["d_pos"][0] == pytest.approx(0.02)
     assert rec["actions"][0]["gripper"] == 1.0  # grasp on destination frame
+
+
+def test_emit_subset_drops_bulk_and_reingest_matches(tmp_path):
+    zarr = pytest.importorskip("zarr")
+    src = tmp_path / "full.zarr"
+    root = zarr.open(str(src), mode="w")
+    for fi, (x, grip) in enumerate([(0.0, -1), (0.02, 77)]):
+        g = root.create_group(f"00068_Tshirt_000000_{fi:06d}")
+        hp = g.create_group("hand_pose")
+        pos = np.zeros((25, 3)); pos[0, 0] = x
+        hp.array("right_hand_pos", pos)
+        hp.array("right_hand_euler", np.zeros((25, 3)))
+        gv = g.create_group("grip_vertex_id")
+        gv.array("right_grip_vertex_id", np.array([grip]))
+        # bulk group that the subset must drop:
+        g.create_group("point_cloud").array("point", np.zeros((30000, 3)))
+
+    out = tmp_path / "subset.zarr"
+    stats = write_vrfolding_subset(src, out)
+    assert stats["frames"] == 2
+
+    # subset kept hand_pose + grip, dropped point_cloud
+    sub_root = zarr.open(str(out), mode="r")
+    frame0 = dict(dict(sub_root.groups())["00068_Tshirt_000000_000000"].groups())
+    assert "hand_pose" in frame0 and "grip_vertex_id" in frame0
+    assert "point_cloud" not in frame0
+
+    # re-ingesting the subset gives the same records as the full store
+    full_recs, _ = load_vrfolding(src, hand="right")
+    sub_recs, _ = load_vrfolding(out, hand="right")
+    assert full_recs[0]["actions"] == sub_recs[0]["actions"]
