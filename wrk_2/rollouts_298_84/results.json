@@ -1,0 +1,86 @@
+{
+  "issue": "298-84",
+  "backend": "softgym",
+  "model": "lerobot",
+  "checkpoint_epoch": 788,
+  "weights_unchanged": true,
+  "training_curve": "wrk_2/runpod/runpod_20261105_033057/loss.png",
+  "rollouts": [
+    {
+      "procedure": "fold_napkin_triangle",
+      "seed": 105,
+      "demo": "correct",
+      "demo_procedure": "fold_napkin_triangle",
+      "success": true,
+      "final_iou": 0.8449333932046101,
+      "landmark_error_m": 0.020883385619390918,
+      "actions": 80
+    },
+    {
+      "procedure": "fold_napkin_triangle",
+      "seed": 105,
+      "demo": "wrong",
+      "demo_procedure": "fold_towel_half",
+      "success": false,
+      "final_iou": 0.5852821282986483,
+      "landmark_error_m": 0.228059737999618,
+      "actions": 80
+    },
+    {
+      "procedure": "fold_napkin_triangle",
+      "seed": 105,
+      "demo": "absent",
+      "demo_procedure": null,
+      "success": false,
+      "final_iou": 0.5636714076831052,
+      "landmark_error_m": 0.17451414612114477,
+      "actions": 80
+    },
+    {
+      "procedure": "fold_towel_half",
+      "seed": 105,
+      "demo": "correct",
+      "demo_procedure": "fold_towel_half",
+      "success": true,
+      "final_iou": 0.9014421673381211,
+      "landmark_error_m": 0.029909546909850565,
+      "actions": 80
+    },
+    {
+      "procedure": "fold_towel_half",
+      "seed": 105,
+      "demo": "wrong",
+      "demo_procedure": "fold_napkin_triangle",
+      "success": false,
+      "final_iou": 0.5428924480775629,
+      "landmark_error_m": 0.21404289526917733,
+      "actions": 80
+    },
+    {
+      "procedure": "fold_towel_half",
+      "seed": 105,
+      "demo": "absent",
+      "demo_procedure": null,
+      "success": false,
+      "final_iou": 0.5057039107940486,
+      "landmark_error_m": 0.2154138476007712,
+      "actions": 80
+    }
+  ],
+  "held_out_forward": [
+    {
+      "procedure": "fold_napkin_triangle",
+      "seed": 205,
+      "steps": 27,
+      "l1": 0.006405417615900417,
+      "weight_update": false
+    },
+    {
+      "procedure": "fold_towel_half",
+      "seed": 205,
+      "steps": 25,
+      "l1": 0.007820503030159572,
+      "weight_update": false
+    }
+  ]
+}
