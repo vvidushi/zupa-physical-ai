@@ -47,6 +47,10 @@ def write_report(con, run_id: str, out_dir: Path) -> Path:
     splits = con.execute("SELECT source, split, count(*), sum(n_actions) FROM records GROUP BY 1, 2 ORDER BY 1, 2").fetchall()
     procs = con.execute("SELECT procedure, count(*), round(avg(n_actions), 1), round(avg(area_ratio), 3) FROM records "
                         "WHERE source = 'sim' GROUP BY 1 ORDER BY 1").fetchall()
+    has_batches = con.execute("SELECT count(*) FROM information_schema.tables WHERE table_name = 'batches'").fetchone()[0]
+    batches = con.execute("SELECT source, batch, n_episodes, n_loaded, n_quarantined, coalesce(n_deferred, 0), "
+                          "seconds FROM batches "
+                          "WHERE run_id = ? ORDER BY finished_at", [run_id]).fetchall() if has_batches else []
     hist = con.execute("SELECT run_id, started_at, seconds, n_loaded, n_unchanged, n_quarantined, status, git_commit "
                        "FROM runs ORDER BY started_at DESC LIMIT 10").fetchall()
 
@@ -79,6 +83,8 @@ def write_report(con, run_id: str, out_dir: Path) -> Path:
 <div class="tiles">{tiles}</div>
 <h2>Source → warehouse, this run</h2>
 {_table(["Source", "Stage", "Records", ""], funnel_rows, {2}, "funnel")}
+{"<h2>Batches, this run</h2>" + _table(["Source", "Batch", "Episodes", "Loaded", "Quarantined", "Deferred", "Seconds"],
+    [[_esc(a), b, c, d, e, g, f"{f:.1f}"] for a, b, c, d, e, g, f in batches], {1, 2, 3, 4, 5, 6}) if batches else ""}
 <h2>Quality gates (≥ 90% of records must pass)</h2>
 {_table(["Source", "Origin", "Passed", "Rate", "Gate"], gate_rows, {2, 3})}
 <h2>Quarantined this run</h2>

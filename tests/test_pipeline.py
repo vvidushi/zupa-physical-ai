@@ -51,4 +51,13 @@ def test_bad_records_are_quarantined_with_a_reason(run):
 
 def test_splits_are_grouped(run):
     res = run()
-    assert _count(res, "SELECT count(*) FROM records WHERE split NOT IN ('train', 'val')") == 0
+    assert _count(res, "SELECT count(*) FROM records WHERE split NOT IN ('train', 'val', 'test')") == 0
+
+
+def test_split_shares():
+    from zupa.pipeline.run import _split
+
+    splits = [_split(f"garment{i}") for i in range(4000)]
+    for name, share in (("train", 0.70), ("val", 0.15), ("test", 0.15)):
+        assert abs(splits.count(name) / len(splits) - share) < 0.03
+    assert _split("same") == _split("same")

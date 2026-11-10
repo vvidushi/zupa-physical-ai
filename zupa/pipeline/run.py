@@ -22,7 +22,7 @@ from zupa.interfaces.loaders import REPO_ROOT, dev_procedures
 SOURCES = ("sim", "vrfolding", "flatnfold")
 GATE_MIN = 0.90                  # same gate as the adapters: >= 90% of records must pass
 FOLD_AREA_TOL = 0.15             # sim outlier rule, Workbook 2 §3.3
-VAL_SHARE = 5                    # 1 in 5 groups goes to validation
+SPLIT_BUCKETS = 20               # groups hash into 20 buckets: 3 test, 3 val, 14 train (15/15/70)
 
 
 @dataclass
@@ -56,7 +56,9 @@ def _sha(obj) -> str:
 
 
 def _split(group: str) -> str:
-    return "val" if zlib.crc32(group.encode()) % VAL_SHARE == 0 else "train"
+    """train / val / test by a hash of the group, so a garment never straddles splits."""
+    b = zlib.crc32(group.encode()) % SPLIT_BUCKETS
+    return "test" if b < 3 else "val" if b < 6 else "train"
 
 
 # --- 1. ingest -------------------------------------------------------------------
