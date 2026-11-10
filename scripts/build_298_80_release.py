@@ -1,4 +1,4 @@
-"""Index the locally downloaded Flat'n'Fold subset for 298-80.
+"""Index the locally downloaded Flat'n'Fold T-shirt subset for 298-80.
 
 This creates a *source-index pilot*, not processed Episode records. It reads
 ZIP directories and one RGB/depth PNG per session without extracting raw data.
@@ -20,11 +20,14 @@ from zipfile import BadZipFile, ZipFile
 
 ROOT = Path(__file__).resolve().parents[1]
 RAW = ROOT / "data" / "raw" / "flatnfold"
-MANIFEST = ROOT / "data" / "manifests" / "298-80_flatnfold_source_v0.1.json"
-REPORT = ROOT / "docs" / "reports" / "298-80_flatnfold_eda.md"
-VERSION = "0.1-source-index"
-SPLIT_SEED = "298-80-flatnfold-v0.1"
-GARMENT_PATTERN = re.compile(r"(?:^|_)(sstshirt|ssshirt|napkin|sweater)_([a-z0-9]+)")
+MANIFEST = ROOT / "data" / "manifests" / "298-80_flatnfold_tshirt_source_v0.2.json"
+REPORT = ROOT / "docs" / "reports" / "298-80_flatnfold_tshirt_eda.md"
+VERSION = "0.2-source-index"
+SPLIT_SEED = "298-80-flatnfold-tshirt-v0.2"
+GARMENT_PATTERN = re.compile(
+    r"(?:^|_)(sstshirt|lstshirt|ssshirt|lsshirt|napkin|sweater)_([a-z0-9]+)"
+)
+TSHIRT_CATEGORIES = frozenset({"sstshirt", "lstshirt"})
 PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
 
 
@@ -166,14 +169,45 @@ def index_archive(path: Path, repo_root: Path = ROOT) -> tuple[dict, list[dict]]
     }, output
 
 
-def build_index(raw: Path = RAW) -> dict:
-    paths = sorted(raw.glob("Human_Demonstration/*.zip")) + sorted(
-        raw.glob("Robot_Demonstration/*.zip"))
+def tshirt_archives(raw: Path) -> list[Path]:
+    """Select T-shirt demonstrations, not similarly named shirt archives."""
+    return (sorted(raw.glob("Human_Demonstration/human_sstshirt*.zip"))
+            + sorted(raw.glob("Robot_Demonstration/robot_sstshirt*.zip"))
+            + sorted(raw.glob("Robot_Demonstration/robot_lstshirt*.zip")))
+
+
+def tshirt_grasp_groups(raw: Path, repo_root: Path = ROOT) -> dict | None:
+    """List T-shirt groups in the separate, mixed-garment grasp-point ZIP."""
+    path = raw / "Grasping_Point" / "grasp_point.zip"
+    if not path.is_file():
+        return None
+    groups = set()
+    with ZipFile(path) as zf:
+        for name in zf.namelist():
+            parts = name.split("/")
+            if (len(parts) >= 4 and parts[:2] ==
+                    ["grasp_point", "grasp_point_merge_downsample"] and
+                    parts[2].split("_", 1)[0] in TSHIRT_CATEGORIES):
+                groups.add(parts[2])
+    return {
+        "path": str(path.relative_to(repo_root)),
+        "archive_bytes": path.stat().st_size,
+        "tshirt_garment_groups": sorted(groups),
+        "note": "Mixed-garment archive; not included in demonstration counts or bytes",
+    }
+
+
+def build_index(raw: Path = RAW, repo_root: Path = ROOT) -> dict:
+    paths = tshirt_archives(raw)
     if not paths:
-        raise FileNotFoundError(f"No human/robot archives found under {raw}")
+        raise FileNotFoundError(f"No T-shirt demonstration archives found under {raw}")
     archives, sessions = [], []
     for path in paths:
-        archive, indexed = index_archive(path)
+        archive, indexed = index_archive(path, repo_root)
+        unexpected = [row["session_id"] for row in indexed
+                      if row["garment_key"].split("_", 1)[0] not in TSHIRT_CATEGORIES]
+        if unexpected:
+            raise ValueError(f"Non-T-shirt sessions in {path}: {unexpected}")
         archives.append(archive)
         sessions.extend(indexed)
     ids = [row["session_id"] for row in sessions]
@@ -188,7 +222,7 @@ def build_index(raw: Path = RAW) -> dict:
         "source": "Flat'n'Fold; Zhuang et al. (2025); DOI 10.5525/gla.researchdata.1881",
         "license": "CC BY 4.0",
         "source_url": "https://researchdata.gla.ac.uk/1881/",
-        "scope": "locally downloaded human T-shirt and robot napkin/sweater archives only",
+        "scope": "locally downloaded human and robot T-shirt demonstrations only",
         "split_scope": (
             "development source index; NOT the sealed procedure split in configs/splits.yaml"
         ),
@@ -201,6 +235,7 @@ def build_index(raw: Path = RAW) -> dict:
             "with ZIP CRC verification; full archives not checksummed or decoded"
         ),
         "archives": archives,
+        "grasp_point": tshirt_grasp_groups(raw, repo_root),
         "sessions": sessions,
     }
 
@@ -214,8 +249,9 @@ def render_report(index: dict) -> str:
                          for split in ("train", "val", "test")}
     spans = [r["capture_span_s"] for r in rows if r["capture_span_s"] is not None]
     frame_counts = [r["rgb_frames"] for r in rows]
+    compressed_bytes = sum(archive["bytes"] for archive in index["archives"])
     lines = [
-        "# 298-80 — Flat'n'Fold source-index pilot and EDA",
+        "# 298-80 — Flat'n'Fold T-shirt source-index pilot and EDA",
         "",
         f"Release index: `data/manifests/{MANIFEST.name}` (`{index['version']}`).",
         "**Status: partial.** This is an indexed local-source pilot, not a validated",
@@ -225,8 +261,10 @@ def render_report(index: dict) -> str:
         "",
         "- Source: [University of Glasgow record](https://researchdata.gla.ac.uk/1881/),",
         "  Zhuang et al. (2025), DOI 10.5525/gla.researchdata.1881, CC BY 4.0.",
-        "- Scope: only the locally downloaded human T-shirt and robot napkin/sweater ZIPs.",
-        "  The grasp-point benchmark ZIP is separate and excluded from session counts.",
+        "- Scope: only the locally downloaded human and robot T-shirt demonstration ZIPs",
+        "  (`sstshirt` and `lstshirt`). Shirt, napkin, sweater and other categories are",
+        "  excluded. The mixed-garment grasp-point ZIP is separate and excluded from",
+        "  demonstration counts and compressed bytes.",
         "- Counts below come from ZIP member names; one primary-camera RGB and one depth",
         "  PNG per session were decompressed and CRC-checked. Other frames were not decoded.",
         "- Splits group all sessions of the same filename-derived garment key together,",
@@ -239,8 +277,8 @@ def render_report(index: dict) -> str:
         "",
         "## Observed inventory",
         "",
-        f"- Archives indexed: {len(index['archives'])}; compressed bytes: "
-        f"{sum(a['bytes'] for a in index['archives']):,}.",
+        f"- Archives indexed: {len(index['archives'])}; compressed ZIP bytes: "
+        f"{compressed_bytes:,} ({compressed_bytes / 2**30:.1f} GiB).",
         f"- Sessions: {len(rows)} (human {by_kind['human']}; robot {by_kind['robot']}).",
         f"- Named garment groups: {len({r['garment_key'] for r in rows})}.",
         f"- Primary RGB frames: {sum(r['rgb_frames'] for r in rows):,}; depth frames: "
@@ -253,6 +291,9 @@ def render_report(index: dict) -> str:
         f"{sum(r['has_action_csv'] for r in rows)}/{len(rows)}.",
         f"- Sessions with a failed/missing sampled RGB-D read: "
         f"{sum(r['sample_error'] is not None for r in rows)}/{len(rows)}.",
+        f"- T-shirt groups in separate grasp-point ZIP: "
+        f"{len(index['grasp_point']['tshirt_garment_groups']) if index['grasp_point'] else 0}"
+        " (not demonstration sessions).",
         "",
         "| Source kind | Sessions | RGB frames | Depth frames | Exact pairs | "
         "RGB-only | Depth-only |",
@@ -270,12 +311,15 @@ def render_report(index: dict) -> str:
     lines.extend([
         "",
         f"Primary RGB frames per session: min {min(frame_counts)}; "
-        f"median {statistics.median(frame_counts):.0f}; max {max(frame_counts)}.",
+        f"median {statistics.median(frame_counts):g}; max {max(frame_counts)}.",
         "",
         "| Garment category | Sessions |",
         "|---|---:|",
     ])
     lines.extend(f"| {category} | {count} |" for category, count in sorted(by_category.items()))
+    lines.extend(["", "| Named garment group | Sessions |", "|---|---:|"])
+    group_counts = Counter(row["garment_key"] for row in rows)
+    lines.extend(f"| {group} | {count} |" for group, count in sorted(group_counts.items()))
     lines.extend(["", "| Development source split | Garments | Sessions |",
                   "|---|---:|---:|"])
     lines.extend(f"| {split} | {garments_by_split[split]} | {by_split[split]} |"
@@ -290,8 +334,9 @@ def render_report(index: dict) -> str:
         "- Exact timestamp pairing and sampled PNG reads are preliminary checks only;",
         "  frame contents, full ZIP integrity, and action/RGB-D synchronization",
         "  still need validation.",
-        "- No cloth-mask or frozen 12-landmark annotations were found in these archives;",
-        "  mask-area and visibility plots cannot be reported from this source as ground truth.",
+        "- No verified ground-truth cloth-mask or frozen 12-landmark annotations were",
+        "  identified in this index; mask-area and visibility plots cannot be reported",
+        "  from this source as ground truth.",
         "- Procedure IDs and paired demo/rollout `Episode` records are not established;",
         "  therefore procedure balance, action-magnitude plots, and a usable model-training",
         "  release are **not yet available**. Do not use the source splits as if they were",

@@ -1,5 +1,8 @@
 # 298-80 — Flat'n'Fold source-index pilot and EDA
 
+Historical v0.1 snapshot. For the current T-shirt-only subset, use
+[`298-80_flatnfold_tshirt_eda.md`](298-80_flatnfold_tshirt_eda.md).
+
 Release index: `data/manifests/298-80_flatnfold_source_v0.1.json` (`0.1-source-index`).
 **Status: partial.** This is an indexed local-source pilot, not a validated
 train/validation/test release of processed ZUPA `Episode` records.
@@ -16,7 +19,8 @@ train/validation/test release of processed ZUPA `Episode` records.
   stratified by garment category. This *source-data* test split is not the
   project's frozen unseen-procedure test set in `configs/splits.yaml`;
   that file was not changed.
-- Rebuild: `python3 scripts/build_298_80_release.py` from the repository root.
+- The original v0.1 manifest is retained as a historical snapshot; the current
+  `scripts/build_298_80_release.py` builds the v0.2 T-shirt-only index instead.
 - Raw ZIPs remain local and ignored by Git. The manifest contains paths and
   ZIP-index fingerprints, **not** full-archive SHA-256 hashes.
 
