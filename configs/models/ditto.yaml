@@ -1,3 +1,8 @@
 name: ditto
 seed: 0
-# TODO: fill during the owning phase
+# DittoBaseline settings (298-81). Zero-update: nothing here is learned.
+yaw_only: true          # fit yaw about z + 3D translation; a free 3D rotation tilts near-coplanar fits
+ransac_iters: 100
+inlier_tol_m: 0.03      # RANSAC inlier distance, same scale as the 3 cm landmark success threshold
+lift_m: 0.08            # approach / retreat height
+grasp_z_m: 0.005        # close the gripper at table height (the demo's first closed frame can be mid-lift)

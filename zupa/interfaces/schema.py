@@ -63,6 +63,10 @@ class Demo:
     frames: list[Obs]             # length == DEMO_FRAMES
     source: str                   # "folddemo60" | "vrfolding" | "flatnfold"
     garment_id: str | None = None
+    # Optional demonstrator hand/gripper track, one row per frame (None if not recorded).
+    # Models that ignore it are unaffected; DITTO needs it to replay the carry.
+    hand_pos: np.ndarray | None = None    # (len(frames), 3) world frame, metres
+    hand_grip: np.ndarray | None = None   # (len(frames),) 0 = open, 1 = closed
 
 
 @dataclass

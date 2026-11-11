@@ -143,15 +143,19 @@ def record_demo(env: ClothEnv, procedure_id: str, level: Level = "L0", seed: int
     policy = PickPlacePolicy()
     policy.reset(Demo(procedure_id=procedure_id, take=0, frames=[], source="softgym"))
     frames = [obs]
+    hand = [env.sim.gripper().copy()]
+    grip = [0.0]
     for _ in range(max_steps):
         action = policy.act(obs)
         if action is None:
             break
         obs = env.step(action)
         frames.append(obs)
+        hand.append(env.sim.gripper().copy())
+        grip.append(float(action.gripper >= 0.5))
     idx = np.linspace(0, len(frames) - 1, DEMO_FRAMES).round().astype(int)
     return Demo(procedure_id=procedure_id, take=seed, frames=[frames[i] for i in idx],
-                source="softgym")
+                source="softgym", hand_pos=np.array(hand)[idx], hand_grip=np.array(grip)[idx])
 
 
 def template_from_demo(demo: Demo) -> FoldTemplate:
