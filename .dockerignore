@@ -1,0 +1,7 @@
+# Only code goes into the image; data lives in the zupa-data volume.
+*
+!pyproject.toml
+!zupa/
+!configs/
+!scripts/
+**/__pycache__
