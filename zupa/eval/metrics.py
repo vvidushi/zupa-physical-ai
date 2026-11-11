@@ -13,6 +13,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+import cv2
 import numpy as np
 
 from zupa.interfaces.constants import SUCCESS_IOU_TAU, SUCCESS_LANDMARK_EPS
@@ -25,6 +26,8 @@ class FoldTemplate:
     procedure_id: str
     mask: np.ndarray                      # (H, W) uint8
     landmarks: dict[str, np.ndarray]      # name -> (3,) xyz
+    landmark_uv: dict[str, np.ndarray] | None = None   # name -> (2,) pixels in the mask's camera
+    visible: dict[str, bool] | None = None
 
 
 def mask_iou(a: np.ndarray, b: np.ndarray) -> float:
@@ -58,3 +61,70 @@ def success(
 ) -> bool:
     return mask_iou(final.garment_mask, template.mask) >= tau and \
         max_landmark_error(final, template) <= eps
+
+
+# --- pose-aligned rule (298-77, round 2) ---------------------------------------
+# Round 1 of the hand-labelling study showed the rule above fails correct folds
+# that sit somewhere else on the table, and that one landmark visible in the
+# result but hidden in the target dominates the max error. The target for a
+# held-out procedure comes from a demo of a *different* scene, so the rule has
+# to judge the fold's shape, not its position. These functions first align the
+# result to the target (rotation + translation in the top view), then compare.
+
+REFERENCE_CAM = "cam_top"        # garment_mask and Landmark.uv are in this camera
+ALIGN_MAX_DEG = 30.0
+ALIGN_STEP_DEG = 2.0
+
+
+def align_mask(mask: np.ndarray, target: np.ndarray) -> tuple[float, np.ndarray]:
+    """Best IoU over rotations about the mask centroid after matching centroids.
+
+    Returns the IoU and the 2x3 pixel transform that achieved it.
+    """
+    m = np.asarray(mask, dtype=np.uint8)
+    t = np.asarray(target, dtype=bool)
+    if not m.any() or not t.any():
+        return 0.0, np.eye(2, 3)
+    (cy, cx), (ty, tx) = np.argwhere(m).mean(axis=0), np.argwhere(t).mean(axis=0)
+    h, w = m.shape
+    best_iou, best = -1.0, np.eye(2, 3)
+    for deg in np.arange(-ALIGN_MAX_DEG, ALIGN_MAX_DEG + 1e-9, ALIGN_STEP_DEG):
+        M = cv2.getRotationMatrix2D((float(cx), float(cy)), float(deg), 1.0)
+        M[:, 2] += (tx - cx, ty - cy)
+        iou = mask_iou(cv2.warpAffine(m, M, (w, h), flags=cv2.INTER_NEAREST), t)
+        if iou > best_iou:
+            best_iou, best = iou, M
+    return best_iou, best
+
+
+def metres_per_pixel(obs: Obs) -> float:
+    """Ground sampling distance of the top-down reference camera at table height."""
+    return float(obs.cam_T[REFERENCE_CAM][2, 3] / obs.cam_K[REFERENCE_CAM][0, 0])
+
+
+def aligned_landmark_error(obs: Obs, template: FoldTemplate, M: np.ndarray) -> float:
+    """Worst error (m) over landmarks visible in BOTH the result and the target, after alignment.
+
+    Fewer than two shared landmarks means the fold can't be checked: that is a
+    failure (inf), never a free pass.
+    """
+    if template.landmark_uv is None or template.visible is None:
+        raise ValueError("aligned_landmark_error needs a template with landmark_uv and visible")
+    names = [n for n, lm in obs.landmarks.items()
+             if lm.visible and template.visible.get(n) and n in template.landmark_uv]
+    if len(names) < 2:
+        return float("inf")
+    uv = np.array([obs.landmarks[n].uv for n in names], dtype=float)
+    moved = uv @ M[:, :2].T + M[:, 2]
+    target = np.array([template.landmark_uv[n] for n in names], dtype=float)
+    return float(np.linalg.norm(moved - target, axis=1).max() * metres_per_pixel(obs))
+
+
+def success_aligned(
+    final: Obs,
+    template: FoldTemplate,
+    tau: float = SUCCESS_IOU_TAU,
+    eps: float = SUCCESS_LANDMARK_EPS,
+) -> bool:
+    iou, M = align_mask(final.garment_mask, template.mask)
+    return iou >= tau and aligned_landmark_error(final, template, M) <= eps
