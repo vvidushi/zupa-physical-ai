@@ -12,6 +12,7 @@ dependencies = [
     "pyyaml>=6.0",
     "zarr>=2.16",
     "opencv-python>=4.9",
+    "duckdb>=1.1",
     "scipy>=1.11",
 ]
 
