@@ -3,6 +3,14 @@ seed: 0
 
 # Base VLM + LoRA (text-only SFT first; vision channel wired in Phase 2)
 model: Qwen/Qwen2.5-VL-7B-Instruct
+
+# Architecture: no custom heads — we SFT the VLM's native causal LM head.
+# LoRA adapts the attention + MLP projections; the LM head is frozen.
+layers:
+  vlm_hidden: 3584               # Qwen2.5-VL-7B hidden dim
+  vlm_vocab: 151936              # LM head output (hidden -> vocab logits)
+  lora_rank: 16                  # effective bottleneck per adapted layer
+
 lora:
   r: 16
   lora_alpha: 32
@@ -11,13 +19,15 @@ lora:
   target_modules: [q_proj, k_proj, v_proj, o_proj, gate_proj, up_proj, down_proj]
 
 training:
+  loss: cross_entropy            # standard next-token prediction over DSL tokens
   epochs: 3
   batch_size: 1
   learning_rate: 1.0e-4
   max_length: 512
+  budget_gpu_hours: 2            # estimated; RTX 4090, ~200 BiFold DSL pairs, 3 epochs
 
 # Confirmed compute (SJSU HPC)
 compute:
-  gpu: RTX 4090        # 24 GB VRAM
+  gpu: RTX 4090                  # 24 GB VRAM
   cuda: "12.1"
   pytorch: "2.2"
