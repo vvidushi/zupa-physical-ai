@@ -34,7 +34,7 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO_ROOT))  # runnable without `pip install -e .`
 
-from zupa.data.vrfolding import load_vrfolding, sha256_of
+from zupa.data.vrfolding import load_vrfolding, sha256_of, write_vrfolding_subset
 
 OUT = REPO_ROOT / "data" / "processed" / "demos" / "vrfolding_demos.jsonl"
 MANIFEST = REPO_ROOT / "data" / "manifests" / "vrfolding.json"
@@ -80,8 +80,17 @@ def main() -> int:
     ap.add_argument("--grip-field", help="override gripper field")
     ap.add_argument("--garment-field", help="override garment-id field")
     ap.add_argument("--proc-field", help="override procedure/label field")
+    ap.add_argument("--hand", default="right", choices=("left", "right"),
+                    help="hand used as the end-effector for the real VR-Folding zarr schema")
+    ap.add_argument("--emit-subset", type=Path, metavar="OUT.zarr",
+                    help="during a real-zarr run, also write a compact hand_pose+grip-only "
+                         "zarr here (drops point clouds/meshes) for cheap re-ingest on Colab")
     ap.add_argument("--self-test", action="store_true", help="run on the built-in sample")
     args = ap.parse_args()
+
+    if args.emit_subset and not (args.input and not args.self_test):
+        print("--emit-subset only applies to a real --input zarr run.", file=sys.stderr)
+        return 2
 
     fields = {
         "frames_field": args.frames_field, "pos_field": args.pos_field,
@@ -94,14 +103,14 @@ def main() -> int:
         sample = REPO_ROOT / "data" / "raw" / "vrfolding" / "_sample.jsonl"
         sample.parent.mkdir(parents=True, exist_ok=True)
         sample.write_text("\n".join(json.dumps(r) for r in _SAMPLE))
-        records, stats = load_vrfolding(sample, **fields)
+        records, stats = load_vrfolding(sample, hand=args.hand, **fields)
         source = "sample"
     else:
         if not args.input.exists():
             print(f"ERROR: {args.input} not found. Download first: "
                   f"python scripts/download_vrfolding.py", file=sys.stderr)
             return 2
-        records, stats = load_vrfolding(args.input, **fields)
+        records, stats = load_vrfolding(args.input, hand=args.hand, **fields)
         try:
             source = str(args.input.resolve().relative_to(REPO_ROOT))
         except ValueError:
@@ -111,6 +120,11 @@ def main() -> int:
             print(f"ERROR: no trajectories parsed from {args.input}. "
                   f"Try --frames-field / --pos-field.", file=sys.stderr)
             return 2
+        if args.emit_subset:
+            sub = write_vrfolding_subset(args.input, args.emit_subset)
+            size = sum(p.stat().st_size for p in args.emit_subset.rglob("*") if p.is_file())
+            print(f"subset: wrote {sub['frames']} frames -> {args.emit_subset} "
+                  f"({size / 1e6:.1f} MB). Upload it to HF and re-ingest anywhere.")
 
     gate_pass = stats["pass_rate"] >= 0.90
     stats["gate_pass"] = gate_pass
