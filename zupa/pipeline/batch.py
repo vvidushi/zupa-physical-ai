@@ -141,7 +141,11 @@ def transform(source: str, u: Unit, ep: dict, processed: Path) -> Path:
 
 def _units(source: str, cache: Path, levels, seeds) -> list[Unit]:
     if source == "sim":
-        return [Unit(f"sim/{p}_{lv}_s{s}", f"{p}|{lv}|{s}", {"procedure": p, "level": lv, "seed": s})
+        # by scene seed, as in Workbook 2 §3.5: the last 20% of seeds validate, the rest train; the
+        # test set is the sealed held-out procedures (configs/splits.yaml), never a dev procedure
+        n_val = max(1, round(len(seeds) * 0.2))
+        return [Unit(f"sim/{p}_{lv}_s{s}", f"{p}|{lv}|{s}", {"procedure": p, "level": lv, "seed": s,
+                     "split": "val" if s in seeds[-n_val:] else "train"})
                 for p in TSHIRT_PROCEDURES for lv in levels for s in seeds]
     return REAL[source]().units(cache)
 
@@ -230,7 +234,7 @@ def run_batches(sources=ALL_SOURCES, batch_size: int = 20, max_batches: int | No
                 con.execute("DELETE FROM records WHERE record_id = ?", [u.record_id])
                 con.execute("INSERT INTO records VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", [
                     u.record_id, source, m.get("procedure"), m.get("garment", "tshirt"), m.get("level"),
-                    m.get("seed"), m.get("n_actions"), None, m.get("area_ratio"), core._split(u.group),
+                    m.get("seed"), m.get("n_actions"), None, m.get("area_ratio"), m.get("split") or core._split(u.group),
                     str(path.relative_to(data_root)), m.get("sha256"), run_id, datetime.now(timezone.utc)])
             passed += n_ok
             n_loaded += n_ok

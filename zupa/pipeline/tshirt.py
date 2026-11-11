@@ -27,6 +27,7 @@ import cv2
 import numpy as np
 
 from zupa.interfaces.constants import DEMO_FRAMES
+from zupa.pipeline.garments import garment_key, split_garments
 from zupa.pipeline.remote_zip import Member, RemoteZip, http_get
 
 IMG = 224
@@ -275,11 +276,13 @@ class FlatNFold:
 
     def units(self, cache: Path) -> list[Unit]:
         index = _cached(cache / "flatnfold_tshirt_index.json.gz", self._index)
+        garments = {key: garment_key(s["seq"]) for key, s in index.items()}  # "lp_sstshirt_grey_3" -> "sstshirt_grey"
+        split = split_garments(set(garments.values()))                     # the 298-80 source-index split
         out = []
         for key, s in sorted(index.items()):
-            garment = re.sub(r"^[a-z]_", "", s["seq"])              # "a_sstshirt_green" -> "sstshirt_green"
+            garment = garments[key]
             out.append(Unit(f"flatnfold/{key}", f"flatnfold|{garment}",
-                            {"procedure": "fold_tshirt", "garment": garment,
+                            {"procedure": "fold_tshirt", "garment": garment, "split": split[garment],
                              "kind": "robot" if "robot" in s["zip"].lower() else "human"}, s))
         return out
 
