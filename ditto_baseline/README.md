@@ -1,5 +1,8 @@
 # DITTO baseline reproduction
 
+**Status of all DITTO work (Table II, Flat'n'Fold human demos): see
+[REPORT.md](REPORT.md).** This README covers the Table II setup (298-66).
+
 These scripts reproduce the rigid-object **Table II relative trajectory pose**
 result with the authors' code and data. They do not evaluate ZUPA cloth success.
 The target for LoFTR without CNOS is 0.2226 rad rotation error and 0.0387 m
