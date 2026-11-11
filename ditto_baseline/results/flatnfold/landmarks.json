@@ -1,0 +1,408 @@
+{
+ "z2_daily_sstshirt_black_2": {
+  "scan": "1719061063227051983.pcd",
+  "scan_t": 5.844,
+  "flat_scan": true,
+  "usable": true,
+  "landmarks_world": {
+   "sleeve_L_cuff": [
+    -0.1694,
+    -1.2649,
+    -0.9072
+   ],
+   "sleeve_R_cuff": [
+    0.3242,
+    -1.2732,
+    -0.5832
+   ],
+   "hem_L": [
+    -0.117,
+    -1.2686,
+    -0.4922
+   ],
+   "hem_R": [
+    0.3225,
+    -1.2705,
+    -0.5442
+   ],
+   "collar": [
+    0.0582,
+    -1.2684,
+    -1.0934
+   ],
+   "shoulder_L": [
+    -0.1433,
+    -1.2608,
+    -1.063
+   ],
+   "shoulder_R": [
+    0.2501,
+    -1.2655,
+    -1.0808
+   ],
+   "centerline": [
+    0.0806,
+    -1.2753,
+    -0.8007
+   ]
+  },
+  "visible": {
+   "sleeve_L_cuff": false,
+   "sleeve_R_cuff": false,
+   "hem_L": true,
+   "hem_R": true,
+   "collar": true,
+   "shoulder_L": true,
+   "shoulder_R": true,
+   "centerline": true
+  }
+ },
+ "z2_daily_sstshirt_green_1": {
+  "scan": "1719061107132344560.pcd",
+  "scan_t": 5.158,
+  "flat_scan": true,
+  "usable": true,
+  "landmarks_world": {
+   "sleeve_L_cuff": [
+    -0.0868,
+    -1.274,
+    -0.912
+   ],
+   "sleeve_R_cuff": [
+    0.2933,
+    -1.2717,
+    -0.5094
+   ],
+   "hem_L": [
+    -0.0998,
+    -1.2651,
+    -0.4755
+   ],
+   "hem_R": [
+    0.2825,
+    -1.2849,
+    -0.4665
+   ],
+   "collar": [
+    0.1857,
+    -1.2684,
+    -1.0626
+   ],
+   "shoulder_L": [
+    0.0096,
+    -1.2698,
+    -1.0618
+   ],
+   "shoulder_R": [
+    0.3096,
+    -1.2828,
+    -0.9829
+   ],
+   "centerline": [
+    0.1359,
+    -1.2797,
+    -0.7525
+   ]
+  },
+  "visible": {
+   "sleeve_L_cuff": true,
+   "sleeve_R_cuff": false,
+   "hem_L": true,
+   "hem_R": true,
+   "collar": true,
+   "shoulder_L": true,
+   "shoulder_R": true,
+   "centerline": true
+  }
+ },
+ "z2_daily_sstshirt_green_2": {
+  "scan": "1719061139964676839.pcd",
+  "scan_t": 1.543,
+  "flat_scan": false,
+  "usable": false,
+  "landmarks_world": {
+   "sleeve_L_cuff": [
+    0.0884,
+    -0.622,
+    -0.9022
+   ],
+   "sleeve_R_cuff": [
+    0.0839,
+    -1.1395,
+    -1.0774
+   ],
+   "hem_L": [
+    0.0355,
+    -0.6471,
+    -0.8656
+   ],
+   "hem_R": [
+    0.0023,
+    -1.1422,
+    -1.0152
+   ],
+   "collar": [
+    0.1118,
+    -0.8602,
+    -0.9941
+   ],
+   "shoulder_L": [
+    0.0795,
+    -0.6266,
+    -0.8986
+   ],
+   "shoulder_R": [
+    0.1046,
+    -1.1139,
+    -1.0638
+   ],
+   "centerline": [
+    0.0809,
+    -0.8662,
+    -0.9867
+   ]
+  },
+  "visible": {
+   "sleeve_L_cuff": false,
+   "sleeve_R_cuff": false,
+   "hem_L": true,
+   "hem_R": true,
+   "collar": true,
+   "shoulder_L": true,
+   "shoulder_R": true,
+   "centerline": true
+  }
+ },
+ "z2_daily_sstshirt_grey_1": {
+  "scan": "1719060919848184167.pcd",
+  "scan_t": 5.167,
+  "flat_scan": true,
+  "usable": true,
+  "landmarks_world": {
+   "sleeve_L_cuff": [
+    -0.1874,
+    -1.265,
+    -0.9711
+   ],
+   "sleeve_R_cuff": [
+    0.2491,
+    -1.2835,
+    -0.7683
+   ],
+   "hem_L": [
+    -0.1323,
+    -1.2745,
+    -0.5545
+   ],
+   "hem_R": [
+    0.2265,
+    -1.284,
+    -0.5037
+   ],
+   "collar": [
+    0.1631,
+    -1.2732,
+    -1.1116
+   ],
+   "shoulder_L": [
+    -0.026,
+    -1.2673,
+    -1.1175
+   ],
+   "shoulder_R": [
+    0.2947,
+    -1.283,
+    -1.0552
+   ],
+   "centerline": [
+    0.1006,
+    -1.2774,
+    -0.8178
+   ]
+  },
+  "visible": {
+   "sleeve_L_cuff": true,
+   "sleeve_R_cuff": false,
+   "hem_L": true,
+   "hem_R": true,
+   "collar": true,
+   "shoulder_L": true,
+   "shoulder_R": true,
+   "centerline": true
+  }
+ },
+ "z2_daily_sstshirt_grey_2": {
+  "scan": "1719060951988552032.pcd",
+  "scan_t": 5.5,
+  "flat_scan": true,
+  "usable": true,
+  "landmarks_world": {
+   "sleeve_L_cuff": [
+    -0.1316,
+    -1.2546,
+    -1.0535
+   ],
+   "sleeve_R_cuff": [
+    0.2598,
+    -1.2742,
+    -0.5409
+   ],
+   "hem_L": [
+    -0.1048,
+    -1.2647,
+    -0.5242
+   ],
+   "hem_R": [
+    0.2383,
+    -1.2864,
+    -0.5139
+   ],
+   "collar": [
+    0.278,
+    -1.265,
+    -1.0597
+   ],
+   "shoulder_L": [
+    0.1289,
+    -1.2736,
+    -1.1018
+   ],
+   "shoulder_R": [
+    0.3531,
+    -1.2873,
+    -0.9542
+   ],
+   "centerline": [
+    0.1645,
+    -1.2819,
+    -0.7605
+   ]
+  },
+  "visible": {
+   "sleeve_L_cuff": true,
+   "sleeve_R_cuff": false,
+   "hem_L": true,
+   "hem_R": true,
+   "collar": true,
+   "shoulder_L": true,
+   "shoulder_R": true,
+   "centerline": true
+  }
+ },
+ "z2_daily_sstshirt_greyad_1": {
+  "scan": "1719060828896226366.pcd",
+  "scan_t": 4.022,
+  "flat_scan": true,
+  "usable": true,
+  "landmarks_world": {
+   "sleeve_L_cuff": [
+    -0.3197,
+    -1.2492,
+    -0.9877
+   ],
+   "sleeve_R_cuff": [
+    0.2929,
+    -1.2662,
+    -0.8849
+   ],
+   "hem_L": [
+    -0.225,
+    -1.2537,
+    -0.5343
+   ],
+   "hem_R": [
+    0.2052,
+    -1.2836,
+    -0.4597
+   ],
+   "collar": [
+    0.0086,
+    -1.2654,
+    -1.154
+   ],
+   "shoulder_L": [
+    -0.1883,
+    -1.2545,
+    -1.121
+   ],
+   "shoulder_R": [
+    0.2248,
+    -1.2592,
+    -1.1491
+   ],
+   "centerline": [
+    -0.0002,
+    -1.2724,
+    -0.8434
+   ]
+  },
+  "visible": {
+   "sleeve_L_cuff": true,
+   "sleeve_R_cuff": true,
+   "hem_L": true,
+   "hem_R": true,
+   "collar": true,
+   "shoulder_L": true,
+   "shoulder_R": true,
+   "centerline": true
+  }
+ },
+ "z2_daily_sstshirt_greyad_2": {
+  "scan": "1719060867969504865.pcd",
+  "scan_t": 5.234,
+  "flat_scan": true,
+  "usable": true,
+  "landmarks_world": {
+   "sleeve_L_cuff": [
+    -0.2397,
+    -1.2487,
+    -0.9409
+   ],
+   "sleeve_R_cuff": [
+    0.3877,
+    -1.2767,
+    -0.8617
+   ],
+   "hem_L": [
+    -0.1922,
+    -1.2548,
+    -0.5267
+   ],
+   "hem_R": [
+    0.2175,
+    -1.2892,
+    -0.426
+   ],
+   "collar": [
+    0.1782,
+    -1.2733,
+    -1.0867
+   ],
+   "shoulder_L": [
+    -0.0276,
+    -1.2683,
+    -1.1096
+   ],
+   "shoulder_R": [
+    0.3449,
+    -1.2782,
+    -1.0117
+   ],
+   "centerline": [
+    0.0967,
+    -1.2734,
+    -0.7787
+   ]
+  },
+  "visible": {
+   "sleeve_L_cuff": true,
+   "sleeve_R_cuff": true,
+   "hem_L": true,
+   "hem_R": true,
+   "collar": true,
+   "shoulder_L": true,
+   "shoulder_R": true,
+   "centerline": true
+  }
+ }
+}
