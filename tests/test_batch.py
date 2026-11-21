@@ -7,8 +7,8 @@ import numpy as np
 import pytest
 
 from zupa.interfaces.constants import DEMO_FRAMES
-from zupa.pipeline import remote_zip
-from zupa.pipeline.batch import check, contract_actions, run_batches
+from zupa.pipeline import remote_zip, tshirt
+from zupa.pipeline.batch import _units, check, contract_actions, run_batches
 from zupa.pipeline.remote_zip import RemoteZip
 
 
@@ -100,3 +100,23 @@ def test_rate_limits_are_transient_not_bad_data():
         return urllib.error.HTTPError("u", code, "x", {}, None)
     assert is_transient(err(429)) and is_transient(err(503)) and is_transient(TimeoutError())
     assert not is_transient(err(404)) and not is_transient(ValueError("bad zip"))
+
+
+def test_sim_split_by_seed_with_no_dev_test():
+    units = _units("sim", None, ("L0",), tuple(range(10)))
+    split = {u.meta["seed"]: u.meta["split"] for u in units}
+    assert split == {s: "val" if s >= 8 else "train" for s in range(10)}
+
+
+def test_flatnfold_takes_of_one_garment_share_a_split(tmp_path, monkeypatch):
+    seqs = ["m_sstshirt_black", "lp_sstshirt_black_1", "s2_daily_sstshirt_black_2", "a_sstshirt_green",
+            "z2_daily_sstshirt_grey_1", "ge_sstshirt_greyad", "lp_daily_sstshirt_whitenf_7"]
+    index = {f"z/{q}": {"seq": q, "zip": "human.zip"} for q in seqs}
+    monkeypatch.setattr(tshirt, "_cached", lambda path, build: index)
+    units = {u.record_id.split("/")[-1]: u.meta for u in tshirt.FlatNFold().units(tmp_path)}
+    assert {units[q]["garment"] for q in seqs[:3]} == {"sstshirt_black"}
+    assert len({units[q]["split"] for q in seqs[:3]}) == 1
+    # the same split the 298-80 source index uses (data/manifests/298-80_flatnfold_tshirt_source_v0.2.json)
+    assert {m["garment"]: m["split"] for m in units.values()} == {
+        "sstshirt_black": "train", "sstshirt_grey": "train", "sstshirt_whitenf": "train",
+        "sstshirt_green": "val", "sstshirt_greyad": "test"}

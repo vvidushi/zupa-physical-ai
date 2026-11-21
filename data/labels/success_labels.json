@@ -1,0 +1,92 @@
+{
+ "E30": {
+  "label": "fail"
+ },
+ "E29": {
+  "label": "success"
+ },
+ "E01": {
+  "label": "success"
+ },
+ "E02": {
+  "label": "success"
+ },
+ "E03": {
+  "label": "success"
+ },
+ "E04": {
+  "label": "fail"
+ },
+ "E05": {
+  "label": "unsure"
+ },
+ "E06": {
+  "label": "fail"
+ },
+ "E07": {
+  "label": "fail"
+ },
+ "E08": {
+  "label": "unsure"
+ },
+ "E09": {
+  "label": "success"
+ },
+ "E10": {
+  "label": "success"
+ },
+ "E11": {
+  "label": "success"
+ },
+ "E12": {
+  "label": "unsure"
+ },
+ "E13": {
+  "label": "success"
+ },
+ "E14": {
+  "label": "unsure"
+ },
+ "E15": {
+  "label": "fail"
+ },
+ "E16": {
+  "label": "success"
+ },
+ "E17": {
+  "label": "fail"
+ },
+ "E18": {
+  "label": "fail"
+ },
+ "E19": {
+  "label": "fail"
+ },
+ "E20": {
+  "label": "success"
+ },
+ "E21": {
+  "label": "success"
+ },
+ "E22": {
+  "label": "success"
+ },
+ "E23": {
+  "label": "success"
+ },
+ "E24": {
+  "label": "unsure"
+ },
+ "E25": {
+  "label": "unsure"
+ },
+ "E26": {
+  "label": "success"
+ },
+ "E27": {
+  "label": "unsure"
+ },
+ "E28": {
+  "label": "success"
+ }
+}

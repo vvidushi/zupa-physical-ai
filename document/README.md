@@ -6,9 +6,9 @@ Team documents for ZUPA (DATA 298A/298B, Team 4).
 
 | File | What |
 |---|---|
-| `ZUPA_Abstract_Final.docx` | Template 1 abstract, 399 words |
+| [`../docs/abstract/ZUPA_Abstract_Final.docx`](../docs/abstract/ZUPA_Abstract_Final.docx) | Template 1 abstract, 399 words |
 | `Data Science Project Proposal (1).pptx` | Proposal presentation deck |
-| `T4.A3.pdf` | Progress Report 1, submitted 24 Sep 2026 (scored 3/5) |
+| [`../docs/reports/T4_Progress_Report_1.pdf`](../docs/reports/T4_Progress_Report_1.pdf) | Progress Report 1 (T4.A3), submitted 24 Sep 2026 (scored 3/5) |
 
 ## Workbook 1 sections
 
@@ -31,13 +31,13 @@ research against the project abstract.
 
 | File | What |
 |---|---|
-| `ZUPA_Workflow.md` | Phased execution plan — nine phases, two gates, data pipeline, timeline, risks |
-| `ZUPA_Work_Division.md` | Five work streams, dependency map, handoff contracts, critical path |
-| `ZUPA_Horizontal_Workflow.svg` | Workflow diagram (also rendered in the repository README) |
+| [`../docs/WORKFLOW.md`](../docs/WORKFLOW.md) | Phased execution plan — nine phases, two gates, data pipeline, timeline, risks |
+| [`../docs/WORK_DIVISION.md`](../docs/WORK_DIVISION.md) | Five work streams, dependency map, handoff contracts, critical path |
+| [`../docs/assets/zupa-workflow.svg`](../docs/assets/zupa-workflow.svg) | Workflow diagram (also rendered in the repository README) |
 | `ZUPA_Linear_Import.csv` | 67 issues imported to Linear on 4 Oct 2026 — kept as the record of what was created |
 
 ## Note on duplicates
 
-Several of these files also exist under `docs/` from an earlier commit
-(`docs/WORKFLOW.md`, `docs/WORK_DIVISION.md`, `docs/abstract/`, `docs/proposal/`,
-`docs/reports/`, `docs/workbook1/`). This folder is the one the team works from.
+Files that existed in both `docs/` and here were byte-identical copies; the copies in this
+folder were removed and the tables above link to the `docs/` versions, which the repository
+README already uses.

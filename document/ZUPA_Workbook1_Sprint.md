@@ -41,7 +41,7 @@ Two items each, split so nobody waits on anybody.
 | **Zoheb** | 1.4 Technology Survey · 2.4 Resources + costs | 2.0 |
 
 Shreya's load is heaviest, but 1.1, 1.3 and 2.3 are largely **reformatting work that already
-exists** — the proposal, the abstract, and `ZUPA_Work_Division.md`. The genuinely new work is
+exists** — the proposal, the abstract, and `docs/WORK_DIVISION.md`. The genuinely new work is
 the EDA notebook.
 
 ---
@@ -168,4 +168,4 @@ and rehearsed in parallel with everything above. Confirm the date before you pla
 ---
 
 *Rubric breakdown and section specs: `ZUPA_Workbook1_Plan.md`
-Project-wide stream ownership: `ZUPA_Work_Division.md`*
+Project-wide stream ownership: `docs/WORK_DIVISION.md`*

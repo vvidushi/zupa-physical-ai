@@ -161,4 +161,6 @@ def template_from_demo(demo: Demo) -> FoldTemplate:
         procedure_id=demo.procedure_id,
         mask=last.garment_mask.copy(),
         landmarks={n: lm.xyz.copy() for n, lm in last.landmarks.items()},
+        landmark_uv={n: lm.uv.copy() for n, lm in last.landmarks.items()},
+        visible={n: bool(lm.visible) for n, lm in last.landmarks.items()},
     )
