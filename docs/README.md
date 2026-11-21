@@ -8,7 +8,6 @@ links and citations instead.
 |---|---|
 | `proposal/ZUPA_Proposal_v2_final.pdf` | Current proposal (was titled DITTO-Fold before the rename to ZUPA) |
 | `proposal/ZUPA_Proposal_v1.pdf` | Earlier draft, kept for history |
-| `proposal/methodology.docx` | Methodology working draft |
 | `abstract/ZUPA_Abstract_Final.docx` | Template 1 abstract, 399 words |
 | `reports/T4_Progress_Report_1.pdf` | Progress Report 1, submitted 24 Sep 2026 |
 | `WORKFLOW.md` | Phased execution plan, gates, data pipeline, timeline |
