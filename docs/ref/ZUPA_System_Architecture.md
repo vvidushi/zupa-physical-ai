@@ -4,13 +4,13 @@
 
 **Audience:** students A–E, advisor, ISA and reviewers. **Core scope:** demonstration-conditioned towel manipulation, five policy conditions, simulation first, controlled physical validation second.
 
-![ZUPA system architecture overview](../docs/assets/zupa-system-architecture.svg)
+![ZUPA system architecture overview](diagram/zupa-system-architecture.svg)
 
-[PNG copy for slides and sharing](../docs/assets/zupa-system-architecture.png)
+[PNG copy for slides and sharing](diagram/zupa-system-architecture.png)
 
 **How to read this document:** start with the overview and worked example; use the component/interface tables to implement it; use the deployment, data-access and failure sections to keep it correct. Mermaid blocks provide editable detailed diagrams. The SVG above is a standalone, scalable overview suitable for presentations.
 
-Companions: `ZUPA_Two_Semester_Plan_Tabular.md` for ownership/dates; `ZUPA_Project_Prerequisites_and_Step_by_Step_Guide.md` for setup; `ZUPA_Two_Semester_Plan_2026-10-05.md` for research scope and evaluation budgets.
+Companion: `../planning/Two_Semester_Plan.md` for ownership and dates. The longer research-scope plan and the setup guide it once pointed to are in git history.
 
 ## 1. Architecture in one sentence
 
