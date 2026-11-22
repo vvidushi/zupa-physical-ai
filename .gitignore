@@ -3,7 +3,6 @@ data/raw/
 data/interim/
 data/processed/
 data/warehouse/
-wrk_1/data
 vid/media/
 !data/manifests/
 checkpoints/
