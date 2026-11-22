@@ -1,15 +1,17 @@
 # Project documents
 
-Team-authored documents only. Third-party reference papers are **not** committed —
-this repository is public and those PDFs are copyrighted. See `references.md` for
-links and citations instead.
+Team-authored documents only. Third-party papers are not committed (copyright); see
+`literature/references.md` for links and citations.
 
-| Path | What |
+| Folder | What |
 |---|---|
-| `proposal/ZUPA_Proposal_v2_final.pdf` | Current proposal (was titled DITTO-Fold before the rename to ZUPA) |
-| `proposal/ZUPA_Proposal_v1.pdf` | Earlier draft, kept for history |
-| `abstract/ZUPA_Abstract_Final.docx` | Template 1 abstract, 399 words |
-| `reports/T4_Progress_Report_1.pdf` | Progress Report 1, submitted 24 Sep 2026 |
-| `WORKFLOW.md` | Phased execution plan, gates, data pipeline, timeline |
-| `WORK_DIVISION.md` | Five work streams, dependency map, handoff contracts |
-| `PREDICTIONS.md` | Pre-registered predictions — commit before any held-out evaluation |
+| `submissions/` | What we handed in: proposal, abstract, Progress Reports 1 and 2 (T4.A3, T4.A5), Workbook 1. The T4.A7 project report goes here when it is submitted. |
+| `report_sources/` | Editable section files reused in the T4.A7 report: 1.2 Requirements, 1.2/2.1 (Liza), 1.5 Literature Survey, 2.2 Methodology, 2.5 Gantt and PERT |
+| `literature/` | `references.md` and the 2025-2026 literature supplement |
+| `planning/` | `WORKFLOW.md` (phased plan), `WORK_DIVISION.md`, `PREDICTIONS.md` (commit before any held-out evaluation), `Two_Semester_Plan.md`, hardware specs and quote |
+| `ref/` | System architecture and its diagram |
+| `reports/` | Data reports written by the scripts (298-80 EDA and source quality) |
+| `figures/`, `assets/` | Figures used by the reports and the README |
+
+Older drafts, sprint notes and one-off files were removed from `main` on 22 Nov 2026; they
+are still in git history and on each member's branch.

@@ -4,7 +4,7 @@
 
 Each phase has its own table: one row per student, with responsibilities, collaboration, a concrete handoff, and a deadline. The named student is accountable; a partner supplies bounded implementation, review, or validation support.
 
-This reorganizes `ZUPA_Two_Semester_Plan_2026-10-05.md`; it does not replace its technical rationale, sources, or experimental safeguards. The detailed plan remains unchanged.
+This reorganizes the detailed two-semester plan of 5 Oct 2026 (removed from `main` on 22 Nov 2026, still in git history) into tables.
 
 ## 1. Scope and Continuing Ownership
 
@@ -258,7 +258,7 @@ The 12-hour assumption allocates 6 hours primary implementation, 2 pairing/revie
 
 | Item | Location / interpretation |
 |---|---|
-| Detailed technical plan and research sources | `ZUPA_Two_Semester_Plan_2026-10-05.md`, especially sections 3, 9 and 15 |
+| Detailed technical plan and research sources | The 5 Oct 2026 detailed plan in git history, especially sections 3, 9 and 15; current plan in `WORKFLOW.md` |
 | Official fall requirements and deadlines | Project-root `rubric`; availability/lock dates are not due dates |
 | Spring deadlines | Internal proposals until the 298B syllabus is provided |
 | Numerical targets | Planning targets, not completed results, promised grades or universal statistical guarantees |

@@ -53,7 +53,7 @@ cd zupa-physical-ai
 conda env create -f environment.yml && conda activate zupa
 make install
 make test
-make smoke      # Gate 1 — currently fails by design, see docs/WORKFLOW.md
+make smoke      # Gate 1 — currently fails by design, see docs/planning/WORKFLOW.md
 ```
 
 ## Layout
@@ -68,7 +68,7 @@ zupa/
   skills/           grasp, fold, smooth, release
   eval/             harness, metrics, perturbations, statistics
 scripts/            ingest_*.py, smoke_test.py, run_eval.py
-docs/               WORKFLOW.md (the full plan), PREDICTIONS.md
+docs/               planning/ (WORKFLOW.md, PREDICTIONS.md), submissions/, report_sources/
 ```
 
 ## Ground rules
@@ -100,7 +100,7 @@ Our garment success numbers for DITTO are therefore a contribution, not only a r
 
 ## Plan
 
-See **[docs/WORKFLOW.md](docs/WORKFLOW.md)** for the full phased plan, data-loading pipeline,
+See **[docs/planning/WORKFLOW.md](docs/planning/WORKFLOW.md)** for the full phased plan, data-loading pipeline,
 diagrams, gates, and timeline.
 
 | Phase | When | Outcome |
