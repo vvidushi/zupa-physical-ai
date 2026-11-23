@@ -1,0 +1,16 @@
+{
+  "method": "loftr_ransac",
+  "episode_count": 47,
+  "rotation_rad": {
+    "count": 1958,
+    "mean": 0.46852610149686097,
+    "published": 0.2226,
+    "difference": 0.24592610149686098
+  },
+  "translation_m": {
+    "count": 1958,
+    "mean": 0.08714772241949867,
+    "published": 0.0387,
+    "difference": 0.04844772241949867
+  }
+}

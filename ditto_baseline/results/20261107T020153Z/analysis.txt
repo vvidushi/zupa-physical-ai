@@ -1,0 +1,28 @@
+﻿== all methods, 47 episodes ==
+method                  rot mean   rot med  trans mean  trans med      n
+cnos_flow_ransac          0.3972    0.1828      0.0593     0.0251   3652
+cnos_loftr_ransac         0.4148    0.1929      0.0583     0.0270   3652
+dino_ransac               0.5843    0.2351      0.1044     0.0345   3652
+flow_ransac               0.3901    0.1835      0.0514     0.0247   3652
+loftr_ransac              0.4282    0.2079      0.0492     0.0277   3652
+
+== loftr_ransac per task ==
+task                                                rot mean  trans mean      n
+recordings_24_01_05/pour_ttballs_cup_gray_bowl        1.2464      0.0634    264
+recordings_24_01_05/tennisball_cup_upright            0.9442      0.1593     44
+recordings_24_01_05/plugging_phone_charger            0.6219      0.0366    132
+recordings_24_01_05/cleanup_box                       0.4678      0.0791    440
+recordings_24_01_04/paperroll_upright                 0.4347      0.0566    440
+recordings_24_01_04/sponge_tray                       0.4343      0.0511    440
+recordings_24_01_05/tennisball_cup_laying             0.4100      0.0538    132
+recordings_24_01_04/coke_tray                         0.2955      0.0432    440
+recordings_24_01_05/adrian_cabinet                    0.2655      0.0174    440
+recordings_24_01_05/hanoi_tower_3                     0.2581      0.0652    440
+recordings_24_01_05/drawer                            0.2462      0.0146    440
+
+== loftr_ransac distribution ==
+rotation percentiles 10/25/50/75/90/99: [0.01  0.077 0.208 0.566 1.128 2.988]
+translation percentiles 10/25/50/75/90/99: [2.000e-04 6.800e-03 2.770e-02 7.030e-02 1.367e-01 2.311e-01]
+share of rotation errors > 1.0 rad: 0.1249
+mean rotation excluding > 1.0 rad: 0.2539
+mean translation excluding rotation > 1.0 rad: 0.0419
