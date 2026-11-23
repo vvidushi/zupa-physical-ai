@@ -20,24 +20,33 @@ from zupa.interfaces.loaders import assert_not_heldout
 from zupa.interfaces.schema import Action, Episode, Step
 from zupa.models.encoder import DemoEncoder
 
-ACTION_DIM = 7   # d_pos (3) + d_rot (3) + gripper (1)
-_SCALE = np.array([MAX_D_POS] * 3 + [MAX_D_ROT] * 3 + [1.0])   # actions trained in [-1, 1]
+ACTION_DIM = 14  # bimanual L+R: (d_pos(3) + d_rot(3) + gripper(1)) x 2
+_ARM_SCALE = [MAX_D_POS] * 3 + [MAX_D_ROT] * 3 + [1.0]
+_SCALE = np.array(_ARM_SCALE * 2)  # actions trained in [-1, 1]
 
 
 def action_to_vec(a: Action) -> np.ndarray:
-    v = np.concatenate([np.asarray(a.d_pos, float), np.asarray(a.d_rot, float), [a.gripper]])
+    v = np.concatenate([
+        np.asarray(a.d_pos, float), np.asarray(a.d_rot, float), [a.gripper],
+        np.asarray(a.right_d_pos, float), np.asarray(a.right_d_rot, float), [a.right_gripper],
+    ])
     return v / _SCALE
 
 
 def vec_to_action(v: np.ndarray) -> Action:
     v = np.asarray(v, float) * _SCALE
-    return Action(d_pos=np.clip(v[:3], -MAX_D_POS, MAX_D_POS),
-                  d_rot=np.clip(v[3:6], -MAX_D_ROT, MAX_D_ROT),
-                  gripper=float(np.clip(v[6], 0.0, 1.0)))
+    return Action(
+        d_pos=np.clip(v[:3], -MAX_D_POS, MAX_D_POS),
+        d_rot=np.clip(v[3:6], -MAX_D_ROT, MAX_D_ROT),
+        gripper=float(np.clip(v[6], 0.0, 1.0)),
+        right_d_pos=np.clip(v[7:10], -MAX_D_POS, MAX_D_POS),
+        right_d_rot=np.clip(v[10:13], -MAX_D_ROT, MAX_D_ROT),
+        right_gripper=float(np.clip(v[13], 0.0, 1.0)),
+    )
 
 
 def chunk(steps: list[Step], t: int, horizon: int = ACTION_CHUNK) -> tuple[np.ndarray, np.ndarray]:
-    """Actions t..t+H-1 as (H, 7), and an (H,) mask that is True past the episode's end (ACT's is_pad)."""
+    """Actions t..t+H-1 as (H, 14), and an (H,) mask that is True past the episode's end (ACT's is_pad)."""
     acts = np.zeros((horizon, ACTION_DIM), np.float32)
     pad = np.ones(horizon, bool)
     for k in range(horizon):

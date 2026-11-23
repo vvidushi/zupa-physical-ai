@@ -109,16 +109,15 @@ def chunks(actions: np.ndarray) -> dict:
 
 
 def transform(source: str, u: Unit, ep: dict, processed: Path) -> Path:
-    """Write the processed episode. Bimanual sources keep both hands; ``actions`` (and
-    its chunks) is the hand that grasps more, in the 7-D contract. AgileX stays in its
-    14-D joint space: no 7-D actions without the arm's kinematics."""
+    """Write the processed episode in the 2-hand 14-D bimanual contract (L[0:7] + R[7:14]).
+    AgileX stays in its 14-D joint space: no EE actions without the arm's kinematics."""
     extra = {}
     if source == "flatnfold":
         per = {h: contract_actions(ep[h][:, :3], ep[h][:, 3:7], (ep[h][:, 7] > 0).astype(np.float32))
                for h in ("left", "right")}
-        main = max(per, key=lambda h: (ep[h][:, 7] > 0).sum())
-        extra = {"actions_left": per["left"], "actions_right": per["right"], "actions": per[main],
-                 "main_hand": np.array(main), **chunks(per[main])}
+        bimanual = np.concatenate([per["left"], per["right"]], axis=1)
+        extra = {"actions_left": per["left"], "actions_right": per["right"], "actions": bimanual,
+                 **chunks(bimanual)}
     elif source == "vrfolding":
         per = {}
         for h, col in (("left", 0), ("right", 1)):
@@ -127,9 +126,9 @@ def transform(source: str, u: Unit, ep: dict, processed: Path) -> Path:
             act = contract_actions(pos, None, held.astype(np.float32))
             act[~(held[1:] & held[:-1]), :3] = 0.0           # motion is known only while holding
             per[h] = act
-        main = max(per, key=lambda h: (ep["grip_vertex"][:, 0 if h == "left" else 1] >= 0).sum())
-        extra = {"actions_left": per["left"], "actions_right": per["right"], "actions": per[main],
-                 "main_hand": np.array(main), **chunks(per[main])}
+        bimanual = np.concatenate([per["left"], per["right"]], axis=1)
+        extra = {"actions_left": per["left"], "actions_right": per["right"], "actions": bimanual,
+                 **chunks(bimanual)}
     out = processed / source / (u.record_id.split("/", 1)[1].replace("/", "__") + ".npz")
     out.parent.mkdir(parents=True, exist_ok=True)
     np.savez_compressed(out, **ep, **extra)

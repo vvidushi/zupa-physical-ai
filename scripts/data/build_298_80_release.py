@@ -19,7 +19,7 @@ from zipfile import BadZipFile, ZipFile
 
 from zupa.pipeline.garments import SPLIT_SEED, garment_key, split_garments
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 RAW = ROOT / "data" / "raw" / "flatnfold"
 MANIFEST = ROOT / "data" / "manifests" / "298-80_flatnfold_tshirt_source_v0.2.json"
 REPORT = ROOT / "docs" / "reports" / "298-80_flatnfold_tshirt_eda.md"

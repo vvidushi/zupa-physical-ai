@@ -29,3 +29,5 @@ venv/
 .claude/
 
 .status_doc/
+scripts/warehouse_design/local_sample/warehouse_root/
+scripts/warehouse_design/azure_warehouse/.env
