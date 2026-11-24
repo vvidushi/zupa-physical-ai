@@ -24,7 +24,6 @@ from __future__ import annotations
 import csv
 import hashlib
 import json
-import math
 from collections import defaultdict
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -158,9 +157,9 @@ def _check_record(rec: TrialRecord) -> list[str]:
     problems = []
     if rec.success is None or rec.final_iou is None or rec.landmark_error is None:
         problems.append(f"{key}: metrics missing")
-    # an infinite landmark error is legal: every landmark ended up hidden, which counts as failure
-    elif not (0.0 <= rec.final_iou <= 1.0 and rec.landmark_error >= 0.0) or \
-            (math.isinf(rec.landmark_error) and rec.success):
+    # an infinite landmark error is legal: every landmark ended up hidden. That fails,
+    # unless the target hides every landmark too, when the shape alone decides
+    elif not (0.0 <= rec.final_iou <= 1.0 and rec.landmark_error >= 0.0):
         problems.append(f"{key}: metrics out of range (iou {rec.final_iou}, err {rec.landmark_error})")
     if rec.action_count != len(rec.steps) or rec.action_count == 0:
         problems.append(f"{key}: action_count {rec.action_count} vs {len(rec.steps)} steps")

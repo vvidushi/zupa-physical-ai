@@ -13,7 +13,7 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-from zupa.envs import make_env
+from zupa.envs import hands, make_env
 from zupa.envs.scripted import PickPlacePolicy
 from zupa.eval.metrics import mask_iou
 from zupa.interfaces.schema import Demo
@@ -63,8 +63,9 @@ def main(argv: list[str] | None = None) -> int:
         return float(np.linalg.norm(np.mean([pts[n] for n in src], axis=0)
                                     - np.mean([pts[n] for n in dst], axis=0)))
 
+    moves = [[step[h] for step in policy.scripts[pid] if step[h]] for h in range(2)]
     t0 = time.perf_counter()
-    steps, gaps, closed = 0, [], False
+    steps, gaps, closed = 0, [[], []], np.zeros(2, bool)
     for steps in range(1, args.max_steps + 1):
         action = policy.act(obs)
         if action is None:
@@ -72,9 +73,10 @@ def main(argv: list[str] | None = None) -> int:
             break
         obs = env.step(action)
         video.write(_frame(obs))
-        if closed and action.gripper < 0.5:   # just released: how close did the fold land?
-            gaps.append(gap(*policy.scripts[pid][len(gaps)]))
-        closed = action.gripper >= 0.5
+        now = hands(action)[2] >= 0.5
+        for h in np.flatnonzero(closed & ~now):   # just released: how close did the fold land?
+            gaps[h].append(gap(*moves[h][len(gaps[h])]))
+        closed = now
     elapsed = time.perf_counter() - t0
     video.release()
     cv2.imwrite(str(args.out / f"{stem}_first.png"), _frame(start))
@@ -86,8 +88,10 @@ def main(argv: list[str] | None = None) -> int:
     print(f"  particles: {len(env.sim.positions())}   "
           f"top-view area: {area0} -> {area1} px ({area1 / max(area0, 1):.0%})   "
           f"IoU(start, end): {mask_iou(start.garment_mask, obs.garment_mask):.2f}")
-    for (src, dst), g in zip(policy.scripts[pid], gaps):
-        print(f"  {'+'.join(src):>24} -> {'+'.join(dst):<20} gap at release {100 * g:4.1f} cm")
+    for h, hand in enumerate(("left", "right")):
+        for (src, dst), g in zip(moves[h], gaps[h]):
+            print(f"  {hand:>5} {'+'.join(src):>18} -> {'+'.join(dst):<14} "
+                  f"gap at release {100 * g:4.1f} cm")
     hidden = sorted(n for n, lm in obs.landmarks.items() if not lm.visible)
     print(f"  hidden landmarks: {', '.join(hidden) or 'none'}")
     print(f"  wrote {args.out / stem}.mp4 and _first/_last.png")

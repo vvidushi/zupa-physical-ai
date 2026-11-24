@@ -3,6 +3,7 @@
 Position-based dynamics on the garment's particle grid: gravity, distance
 constraints (stretch, shear, bend), a table at z = 0 with friction, and a
 one-sided layering rule so a folded flap rests on top of the cloth beneath it.
+Two pinch grippers (left, right) can each hold their own patch of cloth.
 It is a stand-in for FleX, not a replacement: good enough to exercise the
 harness, the policies and the success function end to end, not to report
 numbers from. Main results come from ``SoftGymClothSim``.
@@ -45,7 +46,7 @@ class GridClothSim:
     # --- scene ---------------------------------------------------------------
 
     def load(self, mesh: ClothMesh, rest: np.ndarray, stiffness: float,
-             gripper: np.ndarray) -> None:
+             grippers: np.ndarray) -> None:
         self._rest = rest.copy()
         self._x = rest.copy()
         self._v = np.zeros_like(rest)
@@ -54,9 +55,10 @@ class GridClothSim:
         self._k = np.clip(mesh.edge_k * stiffness, 0.0, 1.0)
         self._deg = np.maximum(
             np.bincount(mesh.edges.ravel(), minlength=len(rest)), 1).astype(float)
-        self._g = np.asarray(gripper, dtype=float).copy()
-        self._held = np.zeros(0, dtype=np.int64)
-        self._offsets = np.zeros((0, 3))
+        self._g = np.asarray(grippers, dtype=float).reshape(2, 3).copy()
+        self._held = [np.zeros(0, dtype=np.int64) for _ in range(2)]
+        self._offsets = [np.zeros((0, 3)) for _ in range(2)]
+        self._update_tethers()
 
     def positions(self) -> np.ndarray:
         return self._x.copy()
@@ -65,39 +67,49 @@ class GridClothSim:
         self._x = np.asarray(x, dtype=float).copy()
         self._v = np.zeros_like(self._x)
 
-    def gripper(self) -> np.ndarray:
+    def grippers(self) -> np.ndarray:
         return self._g.copy()
 
-    def held(self) -> np.ndarray:
-        return self._held.copy()
+    def held(self, hand: int | None = None) -> np.ndarray:
+        """Particles held by ``hand`` (0 = left, 1 = right), or by either hand."""
+        if hand is not None:
+            return self._held[hand].copy()
+        return np.concatenate(self._held)
 
-    # --- gripper -------------------------------------------------------------
+    # --- grippers ------------------------------------------------------------
 
-    def grasp(self) -> int:
-        """Pinch every particle within ``grasp_radius`` of the gripper tip."""
-        d = np.linalg.norm(self._x - self._g, axis=1)
-        self._held = np.flatnonzero(d <= self.grasp_radius)
-        self._offsets = self._x[self._held] - self._g
-        if len(self._held):
-            # Long-range attachments (Kim et al. 2012): no particle may end up
-            # farther from the pinch than it is across the flat garment.
-            rest_d = np.linalg.norm(
-                self._rest[:, None, :] - self._rest[None, self._held, :], axis=2)
-            nearest = rest_d.argmin(axis=1)
-            self._anchor = self._held[nearest]
-            self._tether = rest_d[np.arange(len(rest_d)), nearest]
-        return len(self._held)
+    def grasp(self, hand: int) -> int:
+        """Pinch every particle within ``grasp_radius`` of that hand's tip
+        that the other hand is not already holding."""
+        d = np.linalg.norm(self._x - self._g[hand], axis=1)
+        near = np.flatnonzero(d <= self.grasp_radius)
+        self._held[hand] = np.setdiff1d(near, self._held[1 - hand])
+        self._offsets[hand] = self._x[self._held[hand]] - self._g[hand]
+        self._update_tethers()
+        return len(self._held[hand])
 
-    def release(self) -> None:
-        self._held = np.zeros(0, dtype=np.int64)
-        self._offsets = np.zeros((0, 3))
+    def release(self, hand: int) -> None:
+        self._held[hand] = np.zeros(0, dtype=np.int64)
+        self._offsets[hand] = np.zeros((0, 3))
+        self._update_tethers()
 
-    def move_gripper(self, to: np.ndarray) -> None:
+    def move_grippers(self, to: np.ndarray) -> None:
         start = self._g.copy()
-        to = np.asarray(to, dtype=float)
+        to = np.asarray(to, dtype=float).reshape(2, 3)
         for s in range(1, self.substeps + 1):
             self._substep(start + (to - start) * s / self.substeps)
         self._g = to.copy()
+
+    def _update_tethers(self) -> None:
+        """Long-range attachments (Kim et al. 2012): no particle may end up
+        farther from its nearest pinch than it is across the flat garment."""
+        held = self.held()
+        if not len(held):
+            return
+        rest_d = np.linalg.norm(self._rest[:, None, :] - self._rest[None, held, :], axis=2)
+        nearest = rest_d.argmin(axis=1)
+        self._anchor = held[nearest]
+        self._tether = rest_d[np.arange(len(rest_d)), nearest]
 
     def settle(self, n: int = 1) -> None:
         for _ in range(n * self.substeps):
@@ -107,16 +119,18 @@ class GridClothSim:
 
     def _substep(self, g: np.ndarray) -> None:
         x, v, dt = self._x, self._v, self.dt
+        held = self.held()
         inv_mass = np.ones(len(x))
-        inv_mass[self._held] = 0.0
+        inv_mass[held] = 0.0
 
         v = (v + GRAVITY * dt) * self.damping
         p = x + v * dt
-        p[self._held] = g + self._offsets
+        for hand in range(2):
+            p[self._held[hand]] = g[hand] + self._offsets[hand]
 
         for _ in range(self.iterations):
             self._solve_edges(p, inv_mass)
-            if len(self._held):
+            if len(held):
                 self._solve_tethers(p, inv_mass > 0)
         self._layer(p, inv_mass > 0)
         np.maximum(p[:, 2], 0.0, out=p[:, 2])

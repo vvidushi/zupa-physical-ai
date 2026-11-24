@@ -41,14 +41,17 @@ class Obs:
 
 @dataclass(frozen=True)
 class Action:
-    """End-effector delta pose plus gripper.
+    """Bimanual 14-D end-effector delta pose plus gripper (Left [0:7] + Right [7:14]).
 
-    Deliberately NOT joint space: Model 3's claim is cross-embodiment
-    grounding, which joint-space actions would make untestable.
+    Left-arm fields (`d_pos`, `d_rot`, `gripper`) are required; right-arm fields
+    default to zero so single-arm callers remain backward-compatible.
     """
-    d_pos: np.ndarray     # (3,) metres, clipped to MAX_D_POS
-    d_rot: np.ndarray     # (3,) axis-angle, clipped to MAX_D_ROT
-    gripper: float        # [0, 1], 0 = open
+    d_pos: np.ndarray                                                    # (3,) left arm metres, clipped to MAX_D_POS
+    d_rot: np.ndarray                                                    # (3,) left arm axis-angle, clipped to MAX_D_ROT
+    gripper: float                                                       # [0, 1] left gripper, 0 = open
+    right_d_pos: np.ndarray = field(default_factory=lambda: np.zeros(3, dtype=np.float32))
+    right_d_rot: np.ndarray = field(default_factory=lambda: np.zeros(3, dtype=np.float32))
+    right_gripper: float = 0.0                                           # [0, 1] right gripper, 0 = open
 
 
 @dataclass

@@ -76,12 +76,12 @@ class SloppyPolicy(PickPlacePolicy):
     def reset(self, demo: Demo) -> None:
         super().reset(demo)
         if self.keep is not None:
-            self._pairs = self._pairs[:self.keep]
+            self._steps = self._steps[:self.keep]
         self._rng = np.random.default_rng(self.seed)
 
-    def _plan(self, src: np.ndarray, dst: np.ndarray) -> None:
-        a = self._rng.uniform(0, 2 * np.pi)
-        super()._plan(src, dst + self.offset * np.array([np.cos(a), np.sin(a), 0.0]))
+    def _waypoints(self, src: np.ndarray, dst: np.ndarray) -> list:
+        a = self._rng.uniform(0, 2 * np.pi)   # each hand misses in its own direction
+        return super()._waypoints(src, dst + self.offset * np.array([np.cos(a), np.sin(a), 0.0]))
 
 
 @dataclass
