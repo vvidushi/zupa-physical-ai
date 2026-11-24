@@ -1,7 +1,7 @@
 """Canonical DSL text is the VLM's target language; it must round-trip exactly."""
 import pytest
 
-from zupa.models.m3_hier.dsl import (
+from Model_3.dsl import (
     DSLProgram,
     DSLValidationError,
     Fold,

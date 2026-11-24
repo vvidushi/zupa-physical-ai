@@ -28,7 +28,7 @@ import pandas as pd
 from scipy.spatial.transform import Rotation
 
 from ditto_baseline.flatnfold.landmarks import RAW, load, take_landmarks
-from zupa.envs import make_env
+from envs import make_env
 
 GRASP_CSV = RAW / "grasp_point_csv" / "grasp_point" / "combined_all_gripper_changes.csv"
 PROCEDURE = "fold_tshirt_basic"

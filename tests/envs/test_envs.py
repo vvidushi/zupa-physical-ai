@@ -2,13 +2,13 @@
 import numpy as np
 import pytest
 
-from zupa.envs import GRIPPER_HOME, ClothEnv, garment_for_procedure
-from zupa.envs.scripted import FOLD_SCRIPTS, PickPlacePolicy, RandomPolicy
-from zupa.eval.harness import run_trial
-from zupa.eval.metrics import FoldTemplate
-from zupa.interfaces.constants import CAMERA_IDS, IMAGE_HW, LANDMARK_NAMES, MAX_D_POS
-from zupa.interfaces.loaders import dev_procedures
-from zupa.interfaces.schema import Action, Demo, Perturbation, TrialRecord
+from envs import GRIPPER_HOME, ClothEnv, garment_for_procedure
+from envs.scripted import FOLD_SCRIPTS, PickPlacePolicy, RandomPolicy
+from eval.harness import run_trial
+from eval.metrics import FoldTemplate
+from interfaces.constants import CAMERA_IDS, IMAGE_HW, LANDMARK_NAMES, MAX_D_POS
+from interfaces.loaders import dev_procedures
+from interfaces.schema import Action, Demo, Perturbation, TrialRecord
 
 
 def _demo(pid):
@@ -137,7 +137,7 @@ def test_harness_runs_a_trial_on_the_env(policy):
 
 
 def test_make_env_is_the_single_entry_point():
-    from zupa.envs import make_env
+    from envs import make_env
     assert isinstance(make_env(), ClothEnv)
     with pytest.raises(ValueError):
         make_env("mujoco")
@@ -158,8 +158,8 @@ def test_step_rejects_malformed_actions(bad):
 
 
 def test_scripted_replay_of_a_recorded_demo_succeeds_through_the_harness():
-    from zupa.envs.scripted import record_demo, template_from_demo
-    from zupa.interfaces.constants import DEMO_FRAMES
+    from envs.scripted import record_demo, template_from_demo
+    from interfaces.constants import DEMO_FRAMES
     pid = "fold_napkin_triangle"
     demo = record_demo(ClothEnv(), pid, "L1", seed=3)
     assert len(demo.frames) == DEMO_FRAMES

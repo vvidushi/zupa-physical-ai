@@ -4,9 +4,9 @@ import json
 
 import pytest
 
-from zupa.eval.gate1 import _check_record, run_gate1, write_report
-from zupa.interfaces.loaders import HeldOutLeakError
-from zupa.interfaces.schema import TrialRecord
+from eval.gate1 import _check_record, run_gate1, write_report
+from interfaces.loaders import HeldOutLeakError
+from interfaces.schema import TrialRecord
 
 PID = "fold_napkin_triangle"      # the quickest scripted fold
 

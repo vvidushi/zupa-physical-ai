@@ -4,9 +4,9 @@ import json
 
 import pytest
 
-from zupa.envs.scripted import RandomPolicy
-from zupa.eval.run import combine, main, resolve, run_eval, write_results
-from zupa.interfaces.loaders import HeldOutLeakError
+from envs.scripted import RandomPolicy
+from eval.run import combine, main, resolve, run_eval, write_results
+from interfaces.loaders import HeldOutLeakError
 
 PID = "fold_napkin_triangle"      # the quickest scripted fold
 
@@ -65,11 +65,11 @@ def test_unequal_runs_are_flagged(tmp_path):
 
 
 def test_import_path_factory():
-    policy = resolve("zupa.envs.scripted:RandomPolicy")(3)
+    policy = resolve("envs.scripted:RandomPolicy")(3)
     assert isinstance(policy, RandomPolicy) and policy.name == "random"
 
 
-@pytest.mark.parametrize("spec", ["nope", "zupa.envs.scripted"])
+@pytest.mark.parametrize("spec", ["nope", "envs.scripted"])
 def test_bad_policy_spec(spec):
     with pytest.raises(ValueError):
         resolve(spec)
@@ -77,7 +77,7 @@ def test_bad_policy_spec(spec):
 
 def test_policy_spec_must_be_callable():
     with pytest.raises(TypeError):
-        resolve("zupa.envs.scripted:FOLD_SCRIPTS")
+        resolve("envs.scripted:FOLD_SCRIPTS")
 
 
 def test_held_out_procedures_are_refused():

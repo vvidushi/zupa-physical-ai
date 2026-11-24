@@ -1,7 +1,7 @@
 """The zero-update constraint must be enforced in code, not in discipline."""
 import pytest
 
-from zupa.interfaces.loaders import (
+from interfaces.loaders import (
     HeldOutLeakError,
     assert_not_heldout,
     dev_procedures,

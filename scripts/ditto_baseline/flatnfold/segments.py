@@ -21,7 +21,7 @@ import numpy as np
 
 from ditto_baseline.flatnfold.landmarks import RAW, load, take_landmarks
 from ditto_baseline.flatnfold.mapping import fingertips, make_mapping, sim_scene, tracker_offsets
-from zupa.envs import make_env
+from envs import make_env
 
 TINY_M = 0.04
 OFF_A, OFF_B = 1.3, 0.9          # |a| / |b| beyond these (body-normalised) is off the shirt

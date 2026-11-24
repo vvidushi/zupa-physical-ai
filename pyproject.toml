@@ -24,22 +24,16 @@ experiments = ["torch>=2.2", "torchvision>=0.17", "matplotlib>=3.8"]
 notebook = ["torch>=2.2", "torchvision>=0.17", "matplotlib>=3.8", "ipykernel>=6.29", "nbclient>=0.10", "jupytext>=1.16"]
 
 [tool.setuptools]
-package-dir = {"zupa" = "scripts/zupa"}
+package-dir = {"" = "scripts"}
 packages = [
-    "zupa",
-    "zupa.data",
-    "zupa.envs",
-    "zupa.eval",
-    "zupa.interfaces",
-    "zupa.models",
-    "zupa.models.ditto",
-    "zupa.models.m1_act",
-    "zupa.models.m2_diffusion",
-    "zupa.models.m3_hier",
-    "zupa.models.m4_wm",
-    "zupa.perception",
-    "zupa.pipeline",
-    "zupa.skills",
+    "interfaces",
+    "envs",
+    "eval",
+    "skills",
+    "ditto_baseline",
+    "Model_1",
+    "Model_3",
+    "warehouse_design",
 ]
 
 [tool.ruff]

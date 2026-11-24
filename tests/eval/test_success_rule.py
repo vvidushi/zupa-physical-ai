@@ -1,8 +1,8 @@
 """298-77 tooling: episode variety, blind selection, and the agreement check."""
 import pytest
 
-from zupa.envs import make_env
-from zupa.eval.success_rule import (
+from envs import make_env
+from eval.success_rule import (
     EpisodeSpec,
     agreement,
     candidate_specs,
@@ -74,7 +74,7 @@ def test_agreement_and_report(tmp_path):
 
 
 def test_round2_selection_uses_variant_quotas_not_scores():
-    from zupa.eval.success_rule import R2_QUOTA, select_by_variant
+    from eval.success_rule import R2_QUOTA, select_by_variant
     pool = [dict(_ep(i, 0.5, 0.1, procedure=p), spec=dict(_ep(i, 0.5, 0.1, procedure=p)["spec"], variant=v))
             for i, (p, v) in enumerate((p, v) for p in ("a", "b", "c") for v in R2_QUOTA for _ in range(4))]
     chosen = select_by_variant(pool, quota={"clean": 2, "sloppy": 3})

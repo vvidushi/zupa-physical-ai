@@ -1,7 +1,7 @@
 """The BiFold adapter must absorb the real-release shapes without hard-coding one."""
 import json
 
-from zupa.models.m3_hier.bifold import load_bifold, normalize_record
+from Model_3.bifold import load_bifold, normalize_record
 
 
 def test_autodetect_common_fields():

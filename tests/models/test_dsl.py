@@ -1,8 +1,8 @@
 """The DSL must reject anything outside the frozen vocabulary — in code, not review."""
 import pytest
 
-from zupa.interfaces.constants import FOLD_LINE_PREFIX
-from zupa.models.m3_hier.dsl import (
+from interfaces.constants import FOLD_LINE_PREFIX
+from Model_3.dsl import (
     DSLProgram,
     DSLValidationError,
     Fold,

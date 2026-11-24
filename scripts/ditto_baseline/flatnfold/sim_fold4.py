@@ -21,11 +21,11 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw
 
-from zupa.envs import make_env
-from zupa.envs.scripted import PickPlacePolicy
-from zupa.eval.metrics import FoldTemplate
-from zupa.interfaces.constants import DEMO_FRAMES
-from zupa.interfaces.schema import Demo, Level
+from envs import make_env
+from envs.scripted import PickPlacePolicy
+from eval.metrics import FoldTemplate
+from interfaces.constants import DEMO_FRAMES
+from interfaces.schema import Demo, Level
 
 PROCEDURE = "fold_tshirt_basic"          # picks the t-shirt garment; the script below replaces its fold
 FOLD_NAMED = (

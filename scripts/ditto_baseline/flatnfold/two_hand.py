@@ -21,7 +21,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw
 
-from zupa.envs.cloth_env import (
+from envs.cloth_env import (
     ACTION_DT,
     GRIPPER_HOME,
     WORKSPACE_HI,
@@ -30,10 +30,10 @@ from zupa.envs.cloth_env import (
     _check_action,
     _clip_norm,
 )
-from zupa.envs.grid_sim import GridClothSim
-from zupa.eval.metrics import FoldTemplate
-from zupa.interfaces.constants import MAX_D_POS
-from zupa.interfaces.schema import Action, Level, Obs
+from envs.grid_sim import GridClothSim
+from eval.metrics import FoldTemplate
+from interfaces.constants import MAX_D_POS
+from interfaces.schema import Action, Level, Obs
 
 PROCEDURE = "fold_tshirt_basic"
 HANDS = ("left", "right")
@@ -145,7 +145,7 @@ Waypoint = tuple  # (target xyz | None for a gripper-only step | "hold", grip)
 
 def fold_path(src: np.ndarray, dst: np.ndarray) -> list[Waypoint]:
     """Approach, grasp, swing over the hinge midway between src and dst, place, release, retreat
-    (the same motion as the scripted single-gripper fold in zupa.envs.scripted)."""
+    (the same motion as the scripted single-gripper fold in envs.scripted)."""
     up = np.array([0.0, 0.0, LIFT])
     mid = (src + dst) / 2
     radius = np.linalg.norm(dst[:2] - src[:2]) / 2

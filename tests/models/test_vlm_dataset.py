@@ -1,8 +1,8 @@
 """The SFT dataset builder must emit clean, validated supervision."""
 import json
 
-from zupa.models.m3_hier import vlm_dataset
-from zupa.models.m3_hier.dsl import parse_program
+from Model_3 import vlm_dataset
+from Model_3.dsl import parse_program
 
 
 def _write_pairs(tmp_path, monkeypatch):

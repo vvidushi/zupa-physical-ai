@@ -2,11 +2,11 @@
 import numpy as np
 import pytest
 
-from zupa.interfaces.constants import MAX_D_POS
-from zupa.interfaces.schema import Demo, Landmark, Obs
-from zupa.models.m3_hier.dsl import DSLProgram, Fold, Grasp, Release
-from zupa.models.m3_hier.emitter import ScriptedSubgoalEmitter, VLMSubgoalEmitter
-from zupa.models.m3_hier.policy import HierarchicalDSLPolicy
+from interfaces.constants import MAX_D_POS
+from interfaces.schema import Demo, Landmark, Obs
+from Model_3.dsl import DSLProgram, Fold, Grasp, Release
+from Model_3.emitter import ScriptedSubgoalEmitter, VLMSubgoalEmitter
+from Model_3.policy import HierarchicalDSLPolicy
 
 TL = np.array([0.10, 0.0, 0.0])
 BR = np.array([0.0, 0.10, 0.0])

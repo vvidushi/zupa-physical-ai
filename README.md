@@ -67,12 +67,14 @@ configs/                experiment + model configs; splits.yaml is FROZEN
 pipeline_demo_data/     small sample data used by docs/TA_Demo/ (full data & results live in Azure Blob)
 scripts/                ALL code, library modules, training & warehouse notebooks (CLI: scripts/main.py)
   main.py               unified CLI (smoke | eval | train | ditto | warehouse)
-  zupa/                 core Python library (`zupa` via pyproject.toml): interfaces, models, envs, eval, perception, skills
   warehouse_design/     schemas.py, azure_warehouse/, local_sample/ (Stage + Gold 80/10/10 sealed test)
-  Model_1/              train_m1_tiny.ipynb (14-D bimanual ACT + Azure/Gold policy_pairs loader)
-  Model_3/              train_m3_lora.py
-  ditto_baseline/       DITTO Table II & Flat'n'Fold evaluation/analysis scripts
-  eval/                 label_success.py
+  Model_1/              14-D bimanual ACT (policy.py, train.py, train_m1_tiny.ipynb)
+  Model_3/              Hierarchical DSL + VLM LoRA (dsl.py, parser.py, policy.py, train_m3_lora.py)
+  ditto_baseline/       DITTO geometry/policy, Table II & Flat'n'Fold evaluation/analysis scripts
+  interfaces/           shared contracts (constants.py, schema.py, loaders.py, base.py, encoder.py)
+  envs/                 cloth simulator (SoftGymClothSim, GridClothSim, ClothEnv, scripted.py)
+  eval/                 harness.py, metrics.py, gate1.py, run.py, success_rule.py, label_success.py
+  skills/               low-level motion primitives (primitives.py)
 tests/                  domain-organized pytest suites (runner: tests/main.py)
 docs/                   architecture, strategy, figures, TA_Demo, and workflow docs
 ```

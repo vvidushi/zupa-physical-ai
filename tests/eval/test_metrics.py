@@ -1,8 +1,8 @@
 import numpy as np
 
-from zupa.envs import make_env
-from zupa.envs.scripted import record_demo, template_from_demo
-from zupa.eval.metrics import align_mask, aligned_landmark_error, mask_iou, success_aligned
+from envs import make_env
+from envs.scripted import record_demo, template_from_demo
+from eval.metrics import align_mask, aligned_landmark_error, mask_iou, success_aligned
 
 
 def test_iou_identical():

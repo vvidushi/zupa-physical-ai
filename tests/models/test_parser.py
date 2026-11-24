@@ -1,7 +1,7 @@
 """The BiFold parser must be total: every sentence -> valid DSL or explicit reject."""
-from zupa.interfaces.constants import FOLD_LINE_PREFIX
-from zupa.models.m3_hier.dsl import Fold, Grasp, Release, Smooth
-from zupa.models.m3_hier.parser import parse_rate, parse_sentence
+from interfaces.constants import FOLD_LINE_PREFIX
+from Model_3.dsl import Fold, Grasp, Release, Smooth
+from Model_3.parser import parse_rate, parse_sentence
 
 
 def test_grasp_then_fold():

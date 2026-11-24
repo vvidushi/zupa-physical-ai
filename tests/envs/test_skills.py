@@ -1,11 +1,11 @@
 """The skill library: four primitives, with pull/align/regrasp as compositions."""
 import numpy as np
 
-from zupa.interfaces.constants import FOLD_LINE_PREFIX, MAX_D_POS
-from zupa.interfaces.schema import Landmark, Obs
-from zupa.models.m3_hier.dsl import Fold, Grasp, Release, Smooth
-from zupa.models.m3_hier.grounding import skill_for
-from zupa.skills import (
+from interfaces.constants import FOLD_LINE_PREFIX, MAX_D_POS
+from interfaces.schema import Landmark, Obs
+from Model_3.dsl import Fold, Grasp, Release, Smooth
+from Model_3.grounding import skill_for
+from skills import (
     COMPOSITIONS,
     PRIMITIVES,
     FoldSkill,

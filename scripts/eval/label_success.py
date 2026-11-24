@@ -21,7 +21,7 @@ import json
 import sys
 from pathlib import Path
 
-from zupa.eval.success_rule import (
+from eval.success_rule import (
     AGREEMENT_MIN,
     LABELS_PATH,
     LABELS_R2_PATH,

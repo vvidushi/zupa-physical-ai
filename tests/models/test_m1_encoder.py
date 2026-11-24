@@ -7,14 +7,14 @@ import pytest
 torch = pytest.importorskip("torch")
 pytest.importorskip("torchvision")
 
-from zupa.envs import make_env
-from zupa.eval.harness import run_trial
-from zupa.eval.metrics import FoldTemplate
-from zupa.interfaces.constants import ACTION_CHUNK, DEMO_FRAMES, MAX_D_POS
-from zupa.interfaces.loaders import HeldOutLeakError
-from zupa.models.encoder import DemoEncoder
-from zupa.models.m1_act.policy import DemoConditionedACT
-from zupa.models.m1_act.train import (
+from envs import make_env
+from eval.harness import run_trial
+from eval.metrics import FoldTemplate
+from interfaces.constants import ACTION_CHUNK, DEMO_FRAMES, MAX_D_POS
+from interfaces.loaders import HeldOutLeakError
+from interfaces.encoder import DemoEncoder
+from Model_1.policy import DemoConditionedACT
+from Model_1.train import (
     ActionChunkHead,
     ChunkDataset,
     action_to_vec,
@@ -59,10 +59,12 @@ def test_encoder_tells_different_demos_apart(encoder, episode):
 
 
 def test_action_round_trip_respects_limits():
-    v = np.array([2.0, -2.0, 0.5, 0, 0, 0, 1.4])      # out-of-range on purpose
+    v = np.array([2.0, -2.0, 0.5, 0, 0, 0, 1.4, -2.0, 2.0, 0.25, 0, 0, 0, -0.3])  # 14-D bimanual out-of-range
     a = vec_to_action(v)
     assert np.all(np.abs(a.d_pos) <= MAX_D_POS) and 0.0 <= a.gripper <= 1.0
+    assert np.all(np.abs(a.right_d_pos) <= MAX_D_POS) and 0.0 <= a.right_gripper <= 1.0
     assert np.allclose(action_to_vec(a)[2], 0.5)
+    assert np.allclose(action_to_vec(a)[9], 0.25)
 
 
 def test_dataset_refuses_held_out_procedures(encoder, episode):
@@ -81,7 +83,7 @@ def test_training_reduces_loss_and_leaves_encoder_untouched(encoder, episode):
     torch.manual_seed(0)
     data = ChunkDataset([episode], encoder)
     batch = collate([data[i] for i in range(len(data))])
-    assert batch["actions"].shape == (len(data), ACTION_CHUNK, 7)
+    assert batch["actions"].shape == (len(data), ACTION_CHUNK, 14)
     head = ActionChunkHead(encoder.dim, d_model=64, layers=2, heads=4)
     opt = torch.optim.AdamW(head.parameters(), lr=1e-3)
     before = _params(encoder)
@@ -94,7 +96,7 @@ def test_no_demo_ablation_runs(encoder, episode):
     data = ChunkDataset([episode], encoder)
     batch = collate([data[0], data[1]])
     head = ActionChunkHead(encoder.dim, d_model=64, layers=1, heads=4, use_demo=False)
-    assert head(batch["demo_tokens"], batch["obs_feat"]).shape == (2, ACTION_CHUNK, 7)
+    assert head(batch["demo_tokens"], batch["obs_feat"]).shape == (2, ACTION_CHUNK, 14)
 
 
 def test_chunk_dataset_and_head_use_observation_time_and_previous_action(encoder, episode):

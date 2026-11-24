@@ -11,7 +11,7 @@ Every human move after the shake-out is used, however many steps the human took.
   ditto    the same moves replayed with DITTO's OWN estimate: RANSAC yaw + translation
            from the demo landmarks to the landmarks it sees (no scale, as in the paper)
   none     the moves replayed with no alignment at all (lower bound)
-Success, IoU and landmark error are zupa.eval.metrics against the target.
+Success, IoU and landmark error are eval.metrics against the target.
 
     python ditto_baseline/flatnfold/replay.py [--quick] [--out DIR]
 """
@@ -30,9 +30,9 @@ import numpy as np
 from ditto_baseline.flatnfold.landmarks import RAW, load, take_landmarks
 from ditto_baseline.flatnfold.mapping import fingertips, make_mapping, sim_scene, tracker_offsets
 from ditto_baseline.flatnfold.two_hand import PROCEDURE, TwoHandEnv, TwoHandRunner, Waypoint
-from zupa.eval.metrics import FoldTemplate, mask_iou, max_landmark_error, success
-from zupa.interfaces.schema import Level, Obs
-from zupa.models.ditto.geometry import ransac_rigid, warp
+from eval.metrics import FoldTemplate, mask_iou, max_landmark_error, success
+from interfaces.schema import Level, Obs
+from ditto_baseline.geometry import ransac_rigid, warp
 
 REF_SCENE = ("L0", 1000)    # reference shirt the human is mapped onto (never a test scene, as in Gate 1)
 STRIDE = 2                  # replay every 2nd human frame (~7 Hz); grasp/release frames are always kept
@@ -182,7 +182,7 @@ def true_placement(ref_lm: dict[str, np.ndarray]) -> Callable[[Obs], Transform]:
 
 def ditto_placement(demo: HumanDemo, seed: int = 0) -> Callable[[Obs], Transform]:
     """DITTO's own estimate: RANSAC yaw + translation from the demo's visible landmarks to the
-    landmarks the robot sees (same step as zupa.models.ditto.policy.DittoBaseline)."""
+    landmarks the robot sees (same step as ditto_baseline.policy.DittoBaseline)."""
     def build(obs: Obs) -> Transform:
         common = [n for n, lm in obs.landmarks.items()
                   if lm.visible and demo.visible.get(n, False) and n in demo.landmarks]
