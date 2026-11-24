@@ -156,6 +156,20 @@ def _decode_resize_png(png_bytes: bytes, hw: int = RGB_HW) -> np.ndarray | None:
     return cv2.resize(img, (hw, hw), interpolation=cv2.INTER_AREA).astype(np.uint8)
 
 
+def _decode_resize_depth(png_bytes: bytes, hw: int = RGB_HW) -> np.ndarray | None:
+    arr = np.frombuffer(png_bytes, dtype=np.uint8)
+    img = cv2.imdecode(arr, cv2.IMREAD_UNCHANGED)
+    if img is None:
+        return None
+    if img.ndim == 3:
+        img = img[:, :, 0]
+    resized = cv2.resize(img, (hw, hw), interpolation=cv2.INTER_NEAREST)
+    if resized.dtype != np.uint16:
+        # Convert float metres or 8-bit to uint16 millimetres
+        resized = np.clip(resized, 0, 65535).astype(np.uint16)
+    return resized
+
+
 def parse_flatnfold_csv_to_14d(
     csv_bytes: bytes, max_steps: int = 256
 ) -> tuple[np.ndarray, np.ndarray, float] | None:
@@ -223,7 +237,7 @@ def parse_flatnfold_csv_to_14d(
 
 
 def _stream_flatnfold_zip(
-    zkey: str, info: dict[str, Any], rgb_frames: int, is_human: bool
+    zkey: str, info: dict[str, Any], rgb_frames: int, is_human: bool, include_depth: bool = True
 ) -> list[dict[str, Any]]:
     fname = zkey.split("/")[-1]
     if is_human:
@@ -242,56 +256,69 @@ def _stream_flatnfold_zip(
     all_members = list(rz.members())
 
     csv_members = [m for m in all_members if m.name.endswith(target_csv)]
-    # Group RGB PNGs by episode folder
     ep_pngs: dict[str, list[Any]] = defaultdict(list)
+    ep_depths: dict[str, list[Any]] = defaultdict(list)
     if rgb_frames > 0:
         for m in all_members:
             low = m.name.lower()
             if not low.endswith(".png"):
                 continue
             if is_human:
+                ep_root = m.name.split("/")[0]
                 if "top_images/rgb" in low or "/rgb/" in low:
-                    ep_root = m.name.split("/")[0]
                     ep_pngs[ep_root].append(m)
+                elif include_depth and ("top_images/depth" in low or "/depth/" in low):
+                    ep_depths[ep_root].append(m)
             else:
+                parts = m.name.split("/")
+                if len(parts) < 2:
+                    continue
                 if "top_images_rgb" in low or ("rgb" in low and "depth" not in low):
-                    parts = m.name.split("/")
-                    if len(parts) >= 2:
-                        ep_pngs[parts[1]].append(m)
+                    ep_pngs[parts[1]].append(m)
+                elif include_depth and ("top_images_depth" in low or "depth" in low):
+                    ep_depths[parts[1]].append(m)
 
-    # Batch-read all trajectory CSVs first
     csv_payloads = rz.read_many(csv_members) if csv_members else []
 
-    # Select evenly spaced RGB keyframe members for all episodes in this ZIP
     chosen_png_members: list[Any] = []
+    chosen_depth_members: list[Any] = []
     ep_png_slices: list[tuple[int, int]] = []
+    ep_depth_slices: list[tuple[int, int]] = []
     for m in csv_members:
         ep_folder = m.name.split("/")[0] if is_human else m.name.split("/")[-2]
         pngs = sorted(ep_pngs.get(ep_folder, []), key=lambda x: x.name)
-        start = len(chosen_png_members)
+        p_start = len(chosen_png_members)
         if pngs and rgb_frames > 0:
             idxs = np.linspace(0, len(pngs) - 1, min(len(pngs), rgb_frames), dtype=int)
             for i in idxs:
                 chosen_png_members.append(pngs[int(i)])
-        ep_png_slices.append((start, len(chosen_png_members)))
+        ep_png_slices.append((p_start, len(chosen_png_members)))
 
-    print(f"  [{tag}] {len(csv_members)} episodes, streaming {len(chosen_png_members)} RGB keyframes...")
-    if chosen_png_members:
-        with ThreadPoolExecutor(max_workers=12) as png_pool:
-            png_payloads = list(png_pool.map(rz.read, chosen_png_members))
-    else:
-        png_payloads = []
+        d_start = len(chosen_depth_members)
+        if include_depth:
+            dpngs = sorted(ep_depths.get(ep_folder, []), key=lambda x: x.name)
+            if dpngs and rgb_frames > 0:
+                didxs = np.linspace(0, len(dpngs) - 1, min(len(dpngs), rgb_frames), dtype=int)
+                for i in didxs:
+                    chosen_depth_members.append(dpngs[int(i)])
+        ep_depth_slices.append((d_start, len(chosen_depth_members)))
+
+    print(
+        f"  [{tag}] {len(csv_members)} eps, streaming {len(chosen_png_members)} RGB + {len(chosen_depth_members)} Depth..."
+    )
+    with ThreadPoolExecutor(max_workers=24) as img_pool:
+        png_payloads = list(img_pool.map(rz.read, chosen_png_members)) if chosen_png_members else []
+        depth_payloads = list(img_pool.map(rz.read, chosen_depth_members)) if chosen_depth_members else []
 
     out: list[dict[str, Any]] = []
-    for m, raw_bytes, (p0, p1) in zip(csv_members, csv_payloads, ep_png_slices):
+    for m, raw_bytes, (p0, p1), (d0, d1) in zip(csv_members, csv_payloads, ep_png_slices, ep_depth_slices):
         ep_folder = m.name.split("/")[0] if is_human else m.name.split("/")[-2]
         parsed = parse_flatnfold_csv_to_14d(raw_bytes)
-        rgb_list = []
-        for pb in png_payloads[p0:p1]:
-            img = _decode_resize_png(pb, RGB_HW)
-            if img is not None:
-                rgb_list.append(img)
+        rgb_list = [img for pb in png_payloads[p0:p1] if (img := _decode_resize_png(pb, RGB_HW)) is not None]
         rgb_arr = np.stack(rgb_list).astype(np.uint8) if rgb_list else None
+
+        depth_list = [d for db in depth_payloads[d0:d1] if (d := _decode_resize_depth(db, RGB_HW)) is not None]
+        depth_arr = np.stack(depth_list).astype(np.uint16) if depth_list else None
 
         out.append(
             {
@@ -305,34 +332,36 @@ def _stream_flatnfold_zip(
                 "raw_bytes": len(raw_bytes),
                 "parsed": parsed,
                 "rgb": rgb_arr,
+                "depth": depth_arr,
             }
         )
-    print(f"  [{tag}] Done ({len(out)} episodes, RGB={sum(1 for x in out if x['rgb'] is not None)}).")
+    print(f"  [{tag}] Done ({len(out)} eps, RGB={sum(1 for x in out if x['rgb'] is not None)}, Depth={sum(1 for x in out if x['depth'] is not None)}).")
     return out
 
 
 def _stream_flatnfold_zip_cached(
-    zkey: str, info: dict[str, Any], rgb_frames: int, is_human: bool, cache_dir: Path
+    zkey: str, info: dict[str, Any], rgb_frames: int, is_human: bool, cache_dir: Path, include_depth: bool = True
 ) -> list[dict[str, Any]]:
     import pickle
 
     cache_dir.mkdir(parents=True, exist_ok=True)
     stem = zkey.replace("/", "__").replace(".zip", "")
-    cpath = cache_dir / f"{stem}_rgb{rgb_frames}.pkl"
+    d_tag = "_d1" if include_depth else "_d0"
+    cpath = cache_dir / f"{stem}_rgb{rgb_frames}{d_tag}.pkl"
     if cpath.is_file():
         data = pickle.loads(cpath.read_bytes())
         print(f"  [Cache HIT] {zkey} ({len(data)} episodes)")
         return data
-    data = _stream_flatnfold_zip(zkey, info, rgb_frames=rgb_frames, is_human=is_human)
+    data = _stream_flatnfold_zip(zkey, info, rgb_frames=rgb_frames, is_human=is_human, include_depth=include_depth)
     cpath.write_bytes(pickle.dumps(data))
     return data
 
 
 def stream_flatnfold_subset(
-    which: str, rgb_frames: int, cache_dir: Path
+    which: str, rgb_frames: int, cache_dir: Path, include_depth: bool = True
 ) -> list[dict[str, Any]]:
     """Stream Robot, Human, or All Flat'n'Fold ZIPs from OneDrive with per-ZIP disk cache."""
-    print(f"Resolving OneDrive 'zupa data' share (subset={which}, rgb_frames={rgb_frames})...")
+    print(f"Resolving OneDrive 'zupa data' share (subset={which}, rgb_frames={rgb_frames}, depth={include_depth})...")
     share_files = list_share(ONEDRIVE_SHARE_URL)
     tasks: list[tuple[str, dict[str, Any], bool]] = []
     for k in sorted(share_files):
@@ -344,7 +373,7 @@ def stream_flatnfold_subset(
     records: list[dict[str, Any]] = []
     with ThreadPoolExecutor(max_workers=8) as pool:
         futs = [
-            pool.submit(_stream_flatnfold_zip_cached, k, info, rgb_frames, is_h, cache_dir)
+            pool.submit(_stream_flatnfold_zip_cached, k, info, rgb_frames, is_h, cache_dir, include_depth)
             for k, info, is_h in tasks
         ]
         for fut in futs:
@@ -352,8 +381,8 @@ def stream_flatnfold_subset(
     return records
 
 
-def _gen_softgym_chunk(args: tuple[int, int, int]) -> list[dict[str, Any]]:
-    start_idx, end_idx, rgb_frames = args
+def _gen_softgym_chunk(args: tuple[int, int, int, bool]) -> list[dict[str, Any]]:
+    start_idx, end_idx, rgb_frames, include_depth = args
     from envs import make_env
     from envs.scripted import PickPlacePolicy
     from interfaces.schema import Demo
@@ -366,22 +395,30 @@ def _gen_softgym_chunk(args: tuple[int, int, int]) -> list[dict[str, Any]]:
         pol = PickPlacePolicy()
         pol.reset(Demo(procedure_id=proc, take=i, frames=[obs], source="softgym"))
 
-        states_list, acts_list, rgb_frames_all = [], [], []
+        states_list, acts_list, rgb_frames_all, depth_frames_all = [], [], [], []
         l_pos = np.zeros(3, dtype=np.float32)
         l_rot = np.zeros(3, dtype=np.float32)
         r_pos = np.zeros(3, dtype=np.float32)
         r_rot = np.zeros(3, dtype=np.float32)
         l_g, r_g = 0.0, 0.0
 
-        def _grab_rgb(o) -> np.ndarray | None:
-            if not o.rgb:
-                return None
-            img = next(iter(o.rgb.values()))
-            return cv2.resize(img, (RGB_HW, RGB_HW), interpolation=cv2.INTER_AREA).astype(np.uint8)
+        def _grab_rgbd(o) -> tuple[np.ndarray | None, np.ndarray | None]:
+            rgb_im = None
+            depth_im = None
+            if o.rgb:
+                img = next(iter(o.rgb.values()))
+                rgb_im = cv2.resize(img, (RGB_HW, RGB_HW), interpolation=cv2.INTER_AREA).astype(np.uint8)
+            if include_depth and o.depth:
+                d = next(iter(o.depth.values()))
+                d_mm = np.clip(d * 1000.0, 0, 65535).astype(np.uint16)
+                depth_im = cv2.resize(d_mm, (RGB_HW, RGB_HW), interpolation=cv2.INTER_NEAREST).astype(np.uint16)
+            return rgb_im, depth_im
 
-        first_img = _grab_rgb(obs)
-        if first_img is not None:
-            rgb_frames_all.append(first_img)
+        r0, d0 = _grab_rgbd(obs)
+        if r0 is not None:
+            rgb_frames_all.append(r0)
+        if d0 is not None:
+            depth_frames_all.append(d0)
 
         for _ in range(30):
             act = pol.act(obs)
@@ -406,9 +443,11 @@ def _gen_softgym_chunk(args: tuple[int, int, int]) -> list[dict[str, Any]]:
             r_rot = r_rot + np.asarray(act.right_d_rot, dtype=np.float32)
             l_g, r_g = float(act.gripper), float(act.right_gripper)
             obs = env.step(act)
-            im = _grab_rgb(obs)
-            if im is not None:
-                rgb_frames_all.append(im)
+            ri, di = _grab_rgbd(obs)
+            if ri is not None:
+                rgb_frames_all.append(ri)
+            if di is not None:
+                depth_frames_all.append(di)
 
         states_list.append(
             np.concatenate([l_pos, l_rot, [l_g], r_pos, r_rot, [r_g], [float(obs.t)]]).astype(np.float32)
@@ -420,6 +459,10 @@ def _gen_softgym_chunk(args: tuple[int, int, int]) -> list[dict[str, Any]]:
         if rgb_frames_all and rgb_frames > 0:
             idxs = np.linspace(0, len(rgb_frames_all) - 1, min(len(rgb_frames_all), rgb_frames), dtype=int)
             rgb_arr = np.stack([rgb_frames_all[int(k)] for k in idxs]).astype(np.uint8)
+        depth_arr = None
+        if depth_frames_all and rgb_frames > 0:
+            didxs = np.linspace(0, len(depth_frames_all) - 1, min(len(depth_frames_all), rgb_frames), dtype=int)
+            depth_arr = np.stack([depth_frames_all[int(k)] for k in didxs]).astype(np.uint16)
 
         out.append(
             {
@@ -433,29 +476,31 @@ def _gen_softgym_chunk(args: tuple[int, int, int]) -> list[dict[str, Any]]:
                 "raw_bytes": int(actions.nbytes + states.nbytes + (rgb_arr.nbytes if rgb_arr is not None else 0)),
                 "parsed": (states, actions, 10.0),
                 "rgb": rgb_arr,
+                "depth": depth_arr,
             }
         )
     return out
 
 
 def generate_softgym_parallel(
-    n_episodes: int = 1000, rgb_frames: int = 4, cache_dir: Path | None = None
+    n_episodes: int = 1000, rgb_frames: int = 16, cache_dir: Path | None = None, include_depth: bool = True
 ) -> list[dict[str, Any]]:
     import pickle
 
     workers = min(os.cpu_count() or 4, 8)
     batch_size = 250
+    d_tag = "_d1" if include_depth else "_d0"
     all_records: list[dict[str, Any]] = []
     for b_start in range(0, n_episodes, batch_size):
         b_end = min(n_episodes, b_start + batch_size)
-        cpath = (cache_dir / f"softgym_{b_start}_{b_end}_rgb{rgb_frames}.pkl") if cache_dir else None
+        cpath = (cache_dir / f"softgym_{b_start}_{b_end}_rgb{rgb_frames}{d_tag}.pkl") if cache_dir else None
         if cpath and cpath.is_file():
             recs = pickle.loads(cpath.read_bytes())
             print(f"  [Cache HIT] SoftGym {b_start}..{b_end} ({len(recs)} episodes)")
             all_records.extend(recs)
             continue
         sub = max(1, (b_end - b_start + workers - 1) // workers)
-        ranges = [(i, min(b_end, i + sub), rgb_frames) for i in range(b_start, b_end, sub)]
+        ranges = [(i, min(b_end, i + sub), rgb_frames, include_depth) for i in range(b_start, b_end, sub)]
         print(f"  Generating SoftGym {b_start}..{b_end} across {workers} workers...")
         recs: list[dict[str, Any]] = []
         with ProcessPoolExecutor(max_workers=workers) as pool:
@@ -469,23 +514,26 @@ def generate_softgym_parallel(
     return all_records
 
 
-def generate_folddemo60(rgb_frames: int = 8) -> list[dict[str, Any]]:
-    """Build 60 FoldDemo-60 campus garment demo takes (paired with M3 DSL visual programs)."""
+def generate_folddemo60(rgb_frames: int = 16, include_depth: bool = True) -> list[dict[str, Any]]:
+    """Build 60 FoldDemo-60 campus garment demo takes (RGB+Depth keyframes + M3 DSL)."""
     from envs import make_env
     from envs.scripted import PickPlacePolicy
     from interfaces.schema import Demo
 
     env = make_env()
     records: list[dict[str, Any]] = []
-    print("Generating 60 FoldDemo-60 demo takes (RGB keyframes + M3 DSL)...")
+    print(f"Generating 60 FoldDemo-60 demo takes ({rgb_frames} RGB+Depth keyframes + M3 DSL)...")
     for i in range(60):
         proc = SOFTGYM_DEV_PROCEDURES[i % len(SOFTGYM_DEV_PROCEDURES)]
         obs = env.reset(procedure_id=proc, level="L0", seed=10_000 + i)
         pol = PickPlacePolicy()
         pol.reset(Demo(procedure_id=proc, take=i, frames=[obs], source="folddemo60"))
-        imgs = []
+        imgs, depths = [], []
         if obs.rgb:
             imgs.append(cv2.resize(next(iter(obs.rgb.values())), (RGB_HW, RGB_HW), interpolation=cv2.INTER_AREA))
+        if include_depth and obs.depth:
+            d_mm = np.clip(next(iter(obs.depth.values())) * 1000.0, 0, 65535).astype(np.uint16)
+            depths.append(cv2.resize(d_mm, (RGB_HW, RGB_HW), interpolation=cv2.INTER_NEAREST))
         for _ in range(20):
             act = pol.act(obs)
             if act is None:
@@ -493,8 +541,12 @@ def generate_folddemo60(rgb_frames: int = 8) -> list[dict[str, Any]]:
             obs = env.step(act)
             if obs.rgb:
                 imgs.append(cv2.resize(next(iter(obs.rgb.values())), (RGB_HW, RGB_HW), interpolation=cv2.INTER_AREA))
+            if include_depth and obs.depth:
+                d_mm = np.clip(next(iter(obs.depth.values())) * 1000.0, 0, 65535).astype(np.uint16)
+                depths.append(cv2.resize(d_mm, (RGB_HW, RGB_HW), interpolation=cv2.INTER_NEAREST))
         idxs = np.linspace(0, len(imgs) - 1, min(len(imgs), max(1, rgb_frames)), dtype=int)
         rgb_arr = np.stack([imgs[int(k)] for k in idxs]).astype(np.uint8)
+        depth_arr = np.stack([depths[int(k)] for k in idxs]).astype(np.uint16) if depths else None
         states = np.zeros((len(rgb_arr), 15), dtype=np.float32)
         states[:, -1] = np.linspace(0.0, 1.0, len(rgb_arr), dtype=np.float32)
         actions = np.zeros((max(1, len(rgb_arr) - 1), 14), dtype=np.float32)
@@ -510,6 +562,7 @@ def generate_folddemo60(rgb_frames: int = 8) -> list[dict[str, Any]]:
                 "raw_bytes": int(rgb_arr.nbytes),
                 "parsed": (states, actions, 10.0),
                 "rgb": rgb_arr,
+                "depth": depth_arr,
             }
         )
     return records
@@ -521,6 +574,7 @@ def build_prod_warehouse(
     softgym_episodes: int,
     rgb_frames: int,
     cache_dir: Path,
+    include_depth: bool = True,
 ) -> Path:
     now = dt.datetime.now(dt.timezone.utc).isoformat()
     if out_root.exists():
@@ -531,9 +585,13 @@ def build_prod_warehouse(
     rel_dir.mkdir(parents=True, exist_ok=True)
     eval_sealed_dir.mkdir(parents=True, exist_ok=True)
 
-    raw_records = stream_flatnfold_subset("all", rgb_frames=rgb_frames, cache_dir=cache_dir)
-    raw_records.extend(generate_folddemo60(rgb_frames=rgb_frames))
-    raw_records.extend(generate_softgym_parallel(n_episodes=softgym_episodes, rgb_frames=rgb_frames, cache_dir=cache_dir))
+    raw_records = stream_flatnfold_subset("all", rgb_frames=rgb_frames, cache_dir=cache_dir, include_depth=include_depth)
+    raw_records.extend(generate_folddemo60(rgb_frames=rgb_frames, include_depth=include_depth))
+    raw_records.extend(
+        generate_softgym_parallel(
+            n_episodes=softgym_episodes, rgb_frames=rgb_frames, cache_dir=cache_dir, include_depth=include_depth
+        )
+    )
 
     clean_records = [r for r in raw_records if r["parsed"] is not None]
     quarantined = len(raw_records) - len(clean_records)
@@ -590,10 +648,13 @@ def build_prod_warehouse(
         raw_id = f"raw_{src}_{idx:04d}"
         states, actions, fps = rec["parsed"]
         rgb_arr = rec["rgb"]
+        depth_arr = rec.get("depth")
 
         npz_kwargs: dict[str, Any] = {"states": states, "actions": actions}
         if rgb_arr is not None:
             npz_kwargs["rgb"] = rgb_arr
+        if depth_arr is not None:
+            npz_kwargs["depth"] = depth_arr
 
         if split == "test_sealed":
             sdir = eval_sealed_dir / src / ep_id
@@ -609,7 +670,9 @@ def build_prod_warehouse(
                         "garment_group": rec["garment_group"],
                         "n_actions": int(len(actions)),
                         "has_rgb": rgb_arr is not None,
+                        "has_depth": depth_arr is not None,
                         "rgb_shape": list(rgb_arr.shape) if rgb_arr is not None else None,
+                        "depth_shape": list(depth_arr.shape) if depth_arr is not None else None,
                     },
                     indent=2,
                 )
@@ -663,7 +726,7 @@ def build_prod_warehouse(
                 "n_actions": int(len(actions)),
                 "fps": float(fps),
                 "has_rgb": rgb_arr is not None,
-                "has_depth": False,
+                "has_depth": depth_arr is not None,
                 "has_calibration": True,
                 "qc_passed": True,
                 "bundle_key": bundle_rel,
@@ -895,17 +958,19 @@ def main() -> int:
     ap.add_argument("--cache-dir", type=Path, default=Path("/tmp/zupa_prod_cache"))
     ap.add_argument("--release", default="prod-v1")
     ap.add_argument("--softgym-episodes", type=int, default=1000)
-    ap.add_argument("--rgb-frames", type=int, default=4)
+    ap.add_argument("--rgb-frames", type=int, default=16)
+    ap.add_argument("--no-depth", action="store_true")
     ap.add_argument("--stage", choices=["all", "flatnfold-human", "flatnfold-robot", "assemble", "publish"], default="all")
     ap.add_argument("--publish", action="store_true")
     ap.add_argument("--verify", action="store_true")
     args = ap.parse_args()
+    include_depth = not args.no_depth
 
     if args.stage == "flatnfold-human":
-        stream_flatnfold_subset("human", rgb_frames=args.rgb_frames, cache_dir=args.cache_dir)
+        stream_flatnfold_subset("human", rgb_frames=args.rgb_frames, cache_dir=args.cache_dir, include_depth=include_depth)
         return 0
     if args.stage == "flatnfold-robot":
-        stream_flatnfold_subset("robot", rgb_frames=args.rgb_frames, cache_dir=args.cache_dir)
+        stream_flatnfold_subset("robot", rgb_frames=args.rgb_frames, cache_dir=args.cache_dir, include_depth=include_depth)
         return 0
     if args.stage == "publish":
         publish_parallel(args.out_root, args.release)
@@ -920,6 +985,7 @@ def main() -> int:
         softgym_episodes=args.softgym_episodes,
         rgb_frames=args.rgb_frames,
         cache_dir=args.cache_dir,
+        include_depth=include_depth,
     )
 
     if args.publish:
