@@ -13,7 +13,7 @@ import pyarrow as pa
 
 SOURCE_VERSION_SCHEMA = pa.schema([
     ("source_id", pa.string()),
-    ("source_name", pa.string()),          # flatnfold | folddemo60 | softgym | bifold | ditto_rigid
+    ("source_name", pa.string()),          # flatnfold | folddemo60 | softgym | ditto_rigid
     ("revision", pa.string()),
     ("license", pa.string()),
     ("upstream_uri", pa.string()),
@@ -68,8 +68,8 @@ RELEASE_MEMBER_SCHEMA = pa.schema([
     ("release_id", pa.string()),
     ("episode_id", pa.string()),
     ("procedure_id", pa.string()),
-    ("study_role", pa.string()),           # dev | held_out | reference
-    ("split", pa.string()),                # train | val | sealed | reference
+    ("study_role", pa.string()),           # dev | reference (sealed test never enters prod)
+    ("split", pa.string()),                # train | val (80/10 dev pool; 10% test is sealed in eval-private)
     ("garment_group", pa.string()),
     ("bundle_key", pa.string()),
     ("bundle_sha256", pa.string()),
@@ -83,7 +83,7 @@ RELEASE_MEMBER_SCHEMA = pa.schema([
 POLICY_PAIRS_SCHEMA = pa.schema([
     ("release_id", pa.string()),
     ("pair_id", pa.string()),
-    ("split", pa.string()),                # train | val
+    ("split", pa.string()),                # train | val (80/10 dev pool; trainers may randomly resample by garment_group)
     ("procedure_id", pa.string()),
     ("demo_episode_id", pa.string()),
     ("demo_bundle_key", pa.string()),      # provides demo_rgb [11, 224, 224, 3]

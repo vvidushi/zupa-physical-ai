@@ -113,7 +113,7 @@ class ActionChunkHead(nn.Module):
     def forward(self, demo_tokens: torch.Tensor, obs_feat: torch.Tensor,
                 obs_t: torch.Tensor | None = None,
                 prev_action: torch.Tensor | None = None) -> torch.Tensor:
-        """Demo, image, time, and previous command -> (B, H, 7) actions."""
+        """Demo, image, time, and previous command -> (B, H, 14) actions."""
         b, t = demo_tokens.shape[:2]
         demo = self.proj(demo_tokens) + self.pos[:t]
         obs = self.proj(obs_feat).unsqueeze(1) + self.pos[t:t + 1]

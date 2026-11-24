@@ -139,7 +139,7 @@ def cmd_publish(args: argparse.Namespace) -> int:
     ready_local = local_root / "releases" / release_id / "READY.json"
     if not ready_local.is_file():
         raise FileNotFoundError(
-            f"Local release not ready ({ready_local} missing). Run build_local_warehouse.py first."
+            f"Local release not ready ({ready_local} missing). Run warehouse_stage_and_gold.ipynb first."
         )
 
     containers = container_names()
@@ -204,6 +204,14 @@ def cmd_verify(args: argparse.Namespace) -> int:
         stored_sha = (props.metadata or {}).get("sha256")
         if stored_sha:
             assert stored_sha == info["sha256"], f"Metadata SHA mismatch on {rel_path}"
+
+    split_policy = manifest.get("split_policy", {})
+    if split_policy:
+        assert split_policy.get("test_disclosed_in_prod") is False, "Sealed test must not be disclosed in prod"
+        print(
+            f"Split policy: train={split_policy.get('train_frac')}, "
+            f"val={split_policy.get('val_frac')}, test={split_policy.get('test_frac')} (sealed)"
+        )
 
     print(f"Azure release '{release_id}' verified in container '{dev}' ({len(manifest['artifacts'])} artifacts).")
     return 0

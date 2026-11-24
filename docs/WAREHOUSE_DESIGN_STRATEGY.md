@@ -12,7 +12,25 @@
 | **2** | **SoftGym (Core)** | Rectangular cloths (towels, napkins, cloths — multiple sizes/aspect ratios) | Gives dense `obs_t`, `14-D` bimanual (`L+R`) actions, and `N+1` states for M1, M2, M4. |
 | **3** | **Flat'n'Fold (Required for category variety)** | 7 categories: `sstshirt`, `lstshirt`, `ssshirt`, `lsshirt`, `sweater`, `napkin30`, `napkin45` | Gives real RGB-D + grasp events across 7 distinct garment types for perception/landmark generalization & DITTO garment evaluation. |
 
-> **Flat'n'Fold OneDrive Streaming Strategy:** On the shared OneDrive (`FNF_SHARE`), `Human_Demonstration/` (~167 GB) has 148 T-shirt takes, while the 7-category variety sits in `Robot_Demonstration/` (~700.7 GB across 7 ZIPs) and `Grasping_Point/grasp_point.zip` (~1.83 GB). Stream a **targeted subset per category** via HTTP byte-range requests (`docker_pipeline/pipeline/onedrive.py` + `remote_zip.py`) instead of downloading the full 870 GB.
+> **Flat'n'Fold OneDrive Streaming Strategy:** On the shared OneDrive (`FNF_SHARE`), `Human_Demonstration/` (~167 GB) has 148 T-shirt takes, while the 7-category variety sits in `Robot_Demonstration/` (~700.7 GB across 7 ZIPs) and `Grasping_Point/grasp_point.zip` (~1.83 GB). Stream via HTTP byte-range requests (`docker_pipeline/pipeline/onedrive.py` + `remote_zip.py`) instead of downloading the full 870 GB locally at once.
+
+### 1.1 Complete-Data Cleaning & Trainable-Only `prod/` Counts
+
+`prod/` training feeds (`train/` and `val/`) retain **100% trainable data only**. Any take that fails QC (NaN, `> 0.05 m/step`, `> 0.15 rad/step`, missing depth/frames) is quarantined in `staging/ingest_event.parquet`, and non-trainable rigid objects (**DITTO Rigid**, 47 episodes with no folding actions) are excluded from `prod/` training splits (kept only in `reference/` if needed for perception sanity-checks).
+
+| Source | Complete Raw | Removed (Bad QC / Non-Trainable) | Clean Usable | **Prod Dev (`80% train + 10% val`)** | **Test Sealed (`10%`, undisclosed)** |
+|---|---:|---:|---:|---:|---:|
+| **Flat'n'Fold** (17 ZIPs / 869.58 GB, 7 categories) | ~1,400–2,000+ takes | ~10–15% bad/incomplete (~150–300) | **~1,250–1,700+** | **~1,125–1,530+** *(~1,000–1,360 train + ~125–170 val)* | **~125–170+** |
+| **FoldDemo-60** (Campus RGB-D + M3 DSL) | 60 takes | ~3–5 bad QC takes | **~55–57** | **~49–51** *(~44–46 train + ~5–6 val)* | **~5–6** |
+| **SoftGym** (`14-D` bimanual + `N+1` states) | 1,000–2,000+ rollouts | ~2–5% invalid/bounds | **~950–1,950+** | **~855–1,755+** *(~760–1,560 train + ~95–195 val)* | **~95–195+** |
+| **DITTO Rigid** | 47 episodes | **47 excluded from training** *(rigid, no folding)* | 0 trainable *(47 ref only)* | **0 in train/val** | **0** |
+| **Total Trainable** | **~2,460–4,060+ takes** | **~200–400** | **~2,255–3,705+** | **~2,030–3,335+** *(80% train + 10% val)* | **~225–370+** *(10% sealed)* |
+
+### 1.2 80% Train / 10% Val / 10% Sealed Test Split Policy
+
+* **Group-level split (`garment_group`):** All clean trainable episodes are partitioned by `garment_group` (never by individual episode) so the same garment never appears in two splits.
+* **90% Dev Pool in `prod/` (`80% train` + `10% val`):** Published to `prod/<release_id>/train/` and `val/`. Because both splits are dev-visible, trainers may load the combined 90% `prod/` pool and **randomly re-sample `80% train / 10% val` per training run** (by `garment_group`, with the seed logged in run provenance and `manifest.json` `split_policy`).
+* **10% Sealed Test (`eval-private/`):** Routed at ingest directly to `evaluation/raw-sealed/` and `evaluation/test_sealed/`. **Zero disclosure anywhere in `stage/curated/` or `prod/`** — no rows in `raw_asset`, `episode`, `release_member`, `manifest.json`, or `READY.json`.
 
 ---
 
@@ -76,14 +94,18 @@ Every existing CSV in the raw/interim/manifest stage is modeled as its own sourc
 
 ---
 
-## 5. Quickstart: Local Sample → Azure Production
+## 5. Quickstart: Local / Google Drive → Azure Production
 
 ```bash
-# 1. Build & verify local sample warehouse (Bronze -> Silver -> Gold + READY.json)
-python scripts/warehouse_design/local_sample/build_local_warehouse.py
-python scripts/warehouse_design/local_sample/verify_local_warehouse.py
+# 1. Build, verify & upload Stage + Gold (Prod) to Google Drive (single notebook)
+jupyter nbconvert --to notebook --execute --inplace \
+  scripts/warehouse_design/local_sample/warehouse_stage_and_gold.ipynb
 
-# 2. Configure & publish to Azure Blob
+# 2. Analyse & SHA-256 verify Stage + Gold from Google Drive
+jupyter nbconvert --to notebook --execute --inplace \
+  scripts/warehouse_design/local_sample/analyse_stage_and_prod_from_drive.ipynb
+
+# 3. Configure & publish to Azure Blob
 pip install -r scripts/warehouse_design/azure_warehouse/requirements.txt
 cp scripts/warehouse_design/azure_warehouse/.env.example scripts/warehouse_design/azure_warehouse/.env
 python scripts/warehouse_design/azure_warehouse/azure_blob_warehouse.py bootstrap
