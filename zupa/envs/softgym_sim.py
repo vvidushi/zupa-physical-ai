@@ -1,7 +1,7 @@
 """SoftGym / FleX backend. Phase 1.3. Needs Linux + an NVIDIA GPU (headless EGL).
 
 Run inside the SoftGym container with ``softgym`` and ``pyflex`` importable.
-This adapter drives SoftGym's ``ClothFold`` scene with one picker and hands
+This adapter drives SoftGym's ``ClothFold`` scene with two pickers (left, right) and hands
 particle positions back to ``ClothEnv``, which renders, finds landmarks and
 injects perturbations exactly as it does for the grid backend.
 
@@ -48,7 +48,7 @@ class SoftGymClothSim:
             ) from e
         self._pyflex = pyflex
         kwargs = dict(env_arg_dict["ClothFold"])
-        kwargs.update(headless=True, render=False, num_picker=1, action_mode="picker",
+        kwargs.update(headless=True, render=False, num_picker=2, action_mode="picker",
                       observation_mode="key_point", use_cached_states=False,
                       save_cached_states=False, num_variations=1)
         kwargs.update(env_kwargs or {})
@@ -59,12 +59,12 @@ class SoftGymClothSim:
         high = np.asarray(self._env.action_space.high[:3], dtype=float)
         repeat = int(getattr(self._env, "action_repeat", 1))
         self._max_move = float(high.min()) * repeat   # metres per raw env.step
-        self._pick = False
+        self._pick = np.zeros(2, dtype=bool)
 
     # --- scene ---------------------------------------------------------------
 
     def load(self, mesh: ClothMesh, rest: np.ndarray, stiffness: float,
-             gripper: np.ndarray) -> None:
+             grippers: np.ndarray) -> None:
         if not mesh.is_rectangular:
             raise NotImplementedError(
                 "SoftGym backend supports rectangular cloth (towel, napkin) only for now.")
@@ -76,8 +76,8 @@ class SoftGymClothSim:
         self._env.reset(config=config, initial_state=None)
         self._n = nx * ny
         self.set_positions(rest)
-        self._pick = False
-        self.move_gripper(gripper)
+        self._pick = np.zeros(2, dtype=bool)
+        self.move_grippers(grippers)
 
     def positions(self) -> np.ndarray:
         p = self._pyflex.get_positions().reshape(-1, 4)[: self._n, :3]
@@ -91,38 +91,41 @@ class SoftGymClothSim:
         for _ in range(self._settle):
             self._pyflex.step()
 
-    def gripper(self) -> np.ndarray:
-        return _to_zupa(self._env.action_tool._get_pos()[0][0])
+    def grippers(self) -> np.ndarray:
+        return _to_zupa(np.asarray(self._env.action_tool._get_pos()[0])[:2])
 
-    def held(self) -> np.ndarray:
-        picked = getattr(self._env.action_tool, "picked_particles", None) or []
-        return np.array([i for i in picked if i is not None and i < self._n], dtype=np.int64)
+    def held(self, hand: int | None = None) -> np.ndarray:
+        picked = getattr(self._env.action_tool, "picked_particles", None) or [None, None]
+        hands = range(2) if hand is None else (hand,)
+        return np.array([i for h in hands for i in np.ravel(picked[h] if h < len(picked) else [])
+                         if i is not None and 0 <= i < self._n], dtype=np.int64)
 
-    # --- gripper -------------------------------------------------------------
+    # --- grippers ------------------------------------------------------------
 
-    def grasp(self) -> int:
-        self._pick = True
-        self._raw_step(np.zeros(3))
-        return len(self.held())
+    def grasp(self, hand: int) -> int:
+        self._pick[hand] = True
+        self._raw_step(np.zeros((2, 3)))
+        return len(self.held(hand))
 
-    def release(self) -> None:
-        self._pick = False
-        self._raw_step(np.zeros(3))
+    def release(self, hand: int) -> None:
+        self._pick[hand] = False
+        self._raw_step(np.zeros((2, 3)))
 
-    def move_gripper(self, to: np.ndarray) -> None:
-        delta = _to_flex(np.asarray(to, dtype=float) - self.gripper())
+    def move_grippers(self, to: np.ndarray) -> None:
+        delta = _to_flex(np.asarray(to, dtype=float).reshape(2, 3) - self.grippers())
         n = max(1, math.ceil(float(np.abs(delta).max()) / self._max_move))
         for _ in range(n):
             self._raw_step(delta / n)
 
     def settle(self, n: int = 1) -> None:
         for _ in range(n):
-            self._raw_step(np.zeros(3))
+            self._raw_step(np.zeros((2, 3)))
 
     def _raw_step(self, delta_flex: np.ndarray) -> None:
+        """One SoftGym step: per picker [dx, dy, dz, pick], left picker first."""
         repeat = int(getattr(self._env, "action_repeat", 1))
-        action = np.append(delta_flex / repeat, 1.0 if self._pick else 0.0)
-        self._env.step(action)
+        action = np.concatenate([delta_flex / repeat, self._pick[:, None].astype(float)], axis=1)
+        self._env.step(action.ravel())
 
     def close(self) -> None:
         close = getattr(self._env, "close", None)

@@ -4,7 +4,7 @@ One env for the whole team. Get it with ``make_env()``; see README.md here.
 """
 from __future__ import annotations
 
-from zupa.envs.cloth_env import GRIPPER_HOME, ClothEnv
+from zupa.envs.cloth_env import GRIPPER_HOME, ClothEnv, bimanual, hands
 from zupa.envs.garments import GARMENTS, garment_for_procedure
 from zupa.envs.grid_sim import GridClothSim
 from zupa.envs.render import REFERENCE_CAM
@@ -33,6 +33,8 @@ __all__ = [
     "REFERENCE_CAM",
     "ClothEnv",
     "GridClothSim",
+    "bimanual",
     "garment_for_procedure",
+    "hands",
     "make_env",
 ]

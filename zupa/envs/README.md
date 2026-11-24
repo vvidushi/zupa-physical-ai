@@ -33,12 +33,17 @@ issue against 298-59 rather than starting a second env.
 
 - **Same scene for the same `(procedure_id, level, seed)`**, across runs and
   machines. That is what makes matched trials fair.
-- **The gripper starts at `GRIPPER_HOME = (0, 0, 0.12)`.** `Obs` has no gripper
-  pose, so a policy that dead-reckons its position must start from here
-  (Model 3: `HierarchicalDSLPolicy(..., home=GRIPPER_HOME)`).
-- **Actions are checked.** `d_pos`/`d_rot` must be shape `(3,)` and finite, and
-  `gripper` must be in `[0, 1]`; anything else raises. Translation is clipped to
-  `MAX_D_POS` by norm. `gripper >= 0.5` closes.
+- **Two hands.** Every `Action` drives both grippers: `d_pos`, `d_rot`, `gripper`
+  are the left hand and `right_d_pos`, `right_d_rot`, `right_gripper` the right
+  (14 numbers, left then right). An idle hand gets a zero delta and keeps its
+  gripper value. `bimanual(d_pos, gripper)` builds an `Action` from `(2, 3)` / `(2,)`
+  arrays and `hands(action)` splits one back.
+- **The grippers start at `GRIPPER_HOME`**: left `(-0.15, 0, 0.12)`, right
+  `(0.15, 0, 0.12)`. `Obs` has no gripper pose, so a policy that dead-reckons its
+  positions must start from here (Model 3: `HierarchicalDSLPolicy(..., home=GRIPPER_HOME)`).
+- **Actions are checked.** Every `d_pos`/`d_rot` must be shape `(3,)` and finite,
+  and both grippers in `[0, 1]`; anything else raises. Each hand's translation is
+  clipped to `MAX_D_POS` by norm. A gripper `>= 0.5` closes that hand.
 
 ## Demos and success templates
 

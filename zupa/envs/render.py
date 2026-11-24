@@ -90,10 +90,12 @@ def render(
     x: np.ndarray,
     tris: np.ndarray,
     color: tuple[int, int, int],
-    gripper: np.ndarray | None = None,
-    gripper_closed: bool = False,
+    grippers: np.ndarray | None = None,
+    grippers_closed: np.ndarray | None = None,
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-    """Painter's-algorithm render -> (rgb uint8, depth float32, mask uint8)."""
+    """Painter's-algorithm render -> (rgb uint8, depth float32, mask uint8).
+
+    ``grippers`` is (2, 3), left then right; a closed gripper is drawn red."""
     rgb, depth = (a.copy() for a in cam.table)
     mask = np.zeros(IMAGE_HW, np.uint8)
 
@@ -118,13 +120,14 @@ def render(
                 cv2.fillPoly(depth, polys, d, shift=4)
                 cv2.fillPoly(mask, polys, 1, shift=4)
 
-    if gripper is not None:
-        guv, gz = cam.project(gripper[None])
-        gu, gv = guv[0]
-        if gz[0] > 1e-3:
-            r = max(3, round(float(0.012 * cam.K[0, 0] / gz[0])))
-            ring = (220, 40, 40) if gripper_closed else (240, 240, 240)
-            cv2.circle(rgb, (int(gu), int(gv)), r, ring, -1, cv2.LINE_AA)
+    if grippers is not None:
+        closed = np.zeros(len(grippers), bool) if grippers_closed is None else grippers_closed
+        guv, gz = cam.project(np.asarray(grippers).reshape(-1, 3))
+        for (gu, gv), z, c in zip(guv, gz, closed):
+            if z > 1e-3:
+                r = max(3, round(float(0.012 * cam.K[0, 0] / z)))
+                ring = (220, 40, 40) if c else (240, 240, 240)
+                cv2.circle(rgb, (int(gu), int(gv)), r, ring, -1, cv2.LINE_AA)
     return rgb, depth, mask
 
 
