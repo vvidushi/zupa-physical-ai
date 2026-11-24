@@ -21,7 +21,11 @@ claim rather than merely a hard task.
 
 ## How it works
 
-![ZUPA workflow: offline development on the left, zero-update inference and shared evaluation on the right](docs/assets/zupa-workflow.svg)
+![ZUPA workflow: offline development on the left, zero-update inference and shared evaluation on the right](docs/original_understanding/diagram/zupa-workflow.svg)
+
+![ZUPA 2-Hand (14-D Bimanual) System & Model Architecture](docs/figures/model_architecture_design.png)
+
+![ZUPA Serverless Parquet Warehouse ER Diagram](docs/figures/warehouse_er_diagram.png)
 
 Everything left of the divide happens **before** testing, where weight updates are allowed. Everything right of it runs with **frozen weights** on a procedure the model has never seen: one demonstration in, identical observation and action limits for all five methods, one shared evaluation harness out.
 
@@ -59,16 +63,18 @@ make smoke      # Gate 1 — currently fails by design, see docs/WORKFLOW.md
 ## Layout
 
 ```
-configs/            experiment + model configs; splits.yaml is FROZEN
-zupa/
-  interfaces/       schema.py, loaders.py, constants.py  <- the data contract
-  perception/       masks, landmarks, contact/stage
-  envs/             SoftGym wrappers, garment scenes
-  models/           ditto, m1_act, m2_diffusion, m3_hier, m4_wm
-  skills/           grasp, fold, smooth, release
-  eval/             harness, metrics, perturbations, statistics
-scripts/            ingest_*.py, smoke_test.py, run_eval.py
-docs/               WORKFLOW.md (the full plan), PREDICTIONS.md
+configs/                experiment + model configs; splits.yaml is FROZEN
+pipeline_demo_data/     small sample data used by docs/TA_Demo/ (full data & results live in Azure Blob)
+scripts/                ALL code, library modules, training & warehouse notebooks (CLI: scripts/main.py)
+  main.py               unified CLI (smoke | eval | train | ditto | warehouse)
+  zupa/                 core Python library (`zupa` via pyproject.toml): interfaces, models, envs, eval, perception, skills
+  warehouse_design/     schemas.py, azure_warehouse/, local_sample/ (Stage + Gold 80/10/10 sealed test)
+  Model_1/              train_m1_tiny.ipynb (14-D bimanual ACT + Azure/Gold policy_pairs loader)
+  Model_3/              train_m3_lora.py
+  ditto_baseline/       DITTO Table II & Flat'n'Fold evaluation/analysis scripts
+  eval/                 label_success.py
+tests/                  domain-organized pytest suites (runner: tests/main.py)
+docs/                   architecture, strategy, figures, TA_Demo, and workflow docs
 ```
 
 ## Ground rules
@@ -100,8 +106,9 @@ Our garment success numbers for DITTO are therefore a contribution, not only a r
 
 ## Plan
 
-See **[docs/WORKFLOW.md](docs/WORKFLOW.md)** for the full phased plan, data-loading pipeline,
-diagrams, gates, and timeline.
+See **[docs/WAREHOUSE_DESIGN_STRATEGY.md](docs/WAREHOUSE_DESIGN_STRATEGY.md)** and
+**[docs/original_understanding/Astra/298B_MASTER_PLAN.md](docs/original_understanding/Astra/298B_MASTER_PLAN.md)**
+for the warehouse strategy, data-loading pipeline, diagrams, gates, and timeline.
 
 | Phase | When | Outcome |
 |---|---|---|

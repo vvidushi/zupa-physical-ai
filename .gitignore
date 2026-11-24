@@ -8,6 +8,7 @@ vid/media/
 !data/manifests/
 checkpoints/
 runs/
+results/
 wandb/
 *.ckpt
 *.pth
@@ -15,6 +16,7 @@ wandb/
 
 __pycache__/
 *.py[cod]
+.ipynb_checkpoints/
 .venv/
 venv/
 *.egg-info/

@@ -1,0 +1,16 @@
+{
+  "inspected_volume": "zupa-data",
+  "image": "sha256:b692191811a0ab8ffe199d49cfb037e7798526d23d709a79da1ed9d2145f17af",
+  "image_matches_checkout": false,
+  "loaded_episodes": 20,
+  "quarantined_episodes": 0,
+  "sources_inspected": [
+    "agilex",
+    "flatnfold",
+    "sim",
+    "vrfolding"
+  ],
+  "missing_catalog_files": 0,
+  "live_sim_enabled": true,
+  "network_fetch_enabled": false
+}

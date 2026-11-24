@@ -1,15 +1,22 @@
 """Unified CLI entrypoint for ZUPA scripts.
 
+All runnable scripts in the repository live under scripts/:
+  - scripts/smoke_test.py
+  - scripts/eval/label_success.py
+  - scripts/Model_1/train_m1_tiny.ipynb
+  - scripts/Model_3/train_m3_lora.py
+  - scripts/ditto_baseline/
+  - scripts/warehouse_design/
+
 Examples:
     python scripts/main.py smoke --quick
     python scripts/main.py eval label-success
     python scripts/main.py train --model 1
     python scripts/main.py train --model 3 --dry-run
-    python scripts/main.py data download bifold
-    python scripts/main.py data ingest vrfolding
-    python scripts/main.py data audit
-    python scripts/main.py data build-release
-    python scripts/main.py data plot-vrfolding
+    python scripts/main.py ditto analyze
+    python scripts/main.py warehouse build
+    python scripts/main.py warehouse analyse
+    python scripts/main.py warehouse azure verify --release dev-v1
 """
 from __future__ import annotations
 
@@ -20,18 +27,11 @@ from pathlib import Path
 
 SCRIPTS_DIR = Path(__file__).resolve().parent
 
-DOWNLOAD_SOURCES = {
-    "bifold": SCRIPTS_DIR / "data" / "download_bifold.py",
-    "flatnfold": SCRIPTS_DIR / "data" / "download_flatnfold.py",
-    "vrfolding": SCRIPTS_DIR / "data" / "download_vrfolding.py",
-}
-
-INGEST_SOURCES = {
-    "bifold": SCRIPTS_DIR / "data" / "ingest_bifold.py",
-    "vrfolding": SCRIPTS_DIR / "data" / "ingest_vrfolding.py",
-    "flatnfold": SCRIPTS_DIR / "data" / "ingest_flatnfold.py",
-    "softgym": SCRIPTS_DIR / "data" / "ingest_softgym.py",
-    "folddemo60": SCRIPTS_DIR / "data" / "ingest_folddemo60.py",
+DITTO_SCRIPTS = {
+    "analyze": SCRIPTS_DIR / "ditto_baseline" / "analyze_results.py",
+    "analyze-paper": SCRIPTS_DIR / "ditto_baseline" / "analyze_paper_protocol.py",
+    "evaluate-paper": SCRIPTS_DIR / "ditto_baseline" / "evaluate_paper_protocol.py",
+    "summarize": SCRIPTS_DIR / "ditto_baseline" / "summarize_results.py",
 }
 
 
@@ -56,7 +56,7 @@ def run_notebook(nb_path: Path) -> int:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="scripts/main.py",
-        description="Unified entrypoint for ZUPA evaluation, training, and data scripts.",
+        description="Unified entrypoint for ZUPA evaluation, training, baseline, and warehouse scripts.",
     )
     sub = parser.add_subparsers(dest="command", required=True)
 
@@ -75,19 +75,16 @@ def main(argv: list[str] | None = None) -> int:
         help="Model number to train (1 = Model_1/train_m1_tiny.ipynb, 3 = Model_3/train_m3_lora.py).",
     )
 
-    # 4. Data acquisition, audit, release & ingestion
-    data_p = sub.add_parser("data", help="Data download, audit, release, and ingestion commands.")
-    data_sub = data_p.add_subparsers(dest="data_cmd", required=True)
+    # 4. DITTO baseline scripts
+    ditto_p = sub.add_parser("ditto", help="Run DITTO baseline evaluation/analysis scripts.")
+    ditto_p.add_argument("action", choices=tuple(DITTO_SCRIPTS), help="DITTO script to run.")
 
-    dl_p = data_sub.add_parser("download", help="Download or verify a dataset.")
-    dl_p.add_argument("source", choices=tuple(DOWNLOAD_SOURCES), help="Dataset source name.")
-
-    ingest_p = data_sub.add_parser("ingest", help="Ingest a dataset into data/processed/.")
-    ingest_p.add_argument("source", choices=tuple(INGEST_SOURCES), help="Dataset source name.")
-
-    data_sub.add_parser("audit", help="Audit 298-80 T-shirt sources.")
-    data_sub.add_parser("build-release", help="Build 298-80 T-shirt release.")
-    data_sub.add_parser("plot-vrfolding", help="Plot VR-Folding sample trajectory.")
+    # 5. Serverless warehouse (Stage + Gold + Azure)
+    wh_p = sub.add_parser("warehouse", help="Run warehouse build, Drive analysis, or Azure Blob commands.")
+    wh_sub = wh_p.add_subparsers(dest="wh_cmd", required=True)
+    wh_sub.add_parser("build", help="Build Stage & Gold (80/10/10 sealed test) via warehouse_stage_and_gold.ipynb.")
+    wh_sub.add_parser("analyse", help="Verify & analyse Stage & Gold via analyse_stage_and_prod_from_drive.ipynb.")
+    wh_sub.add_parser("azure", help="Run Azure Blob warehouse CLI (forwards extra args to azure_blob_warehouse.py).")
 
     args, extra = parser.parse_known_args(argv)
 
@@ -104,21 +101,20 @@ def main(argv: list[str] | None = None) -> int:
         if args.model == "3":
             return run_script(SCRIPTS_DIR / "Model_3" / "train_m3_lora.py", extra)
 
-    if args.command == "data":
-        if args.data_cmd == "download":
-            return run_script(DOWNLOAD_SOURCES[args.source], extra)
-        if args.data_cmd == "ingest":
-            return run_script(INGEST_SOURCES[args.source], extra)
-        if args.data_cmd == "audit":
-            return run_script(SCRIPTS_DIR / "data" / "audit_298_80_tshirt_sources.py", extra)
-        if args.data_cmd == "build-release":
-            return run_script(SCRIPTS_DIR / "data" / "build_298_80_release.py", extra)
-        if args.data_cmd == "plot-vrfolding":
-            return run_script(SCRIPTS_DIR / "data" / "plot_vrfolding_sample.py", extra)
+    if args.command == "ditto":
+        return run_script(DITTO_SCRIPTS[args.action], extra)
+
+    if args.command == "warehouse":
+        if args.wh_cmd == "build":
+            return run_notebook(SCRIPTS_DIR / "warehouse_design" / "local_sample" / "warehouse_stage_and_gold.ipynb")
+        if args.wh_cmd == "analyse":
+            return run_notebook(SCRIPTS_DIR / "warehouse_design" / "local_sample" / "analyse_stage_and_prod_from_drive.ipynb")
+        if args.wh_cmd == "azure":
+            return run_script(SCRIPTS_DIR / "warehouse_design" / "azure_warehouse" / "azure_blob_warehouse.py", extra)
 
     parser.print_help()
     return 1
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    raise SystemExit(main())
