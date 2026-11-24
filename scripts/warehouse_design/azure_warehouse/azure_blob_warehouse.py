@@ -146,13 +146,19 @@ def cmd_publish(args: argparse.Namespace) -> int:
     client = None if args.dry_run else get_blob_service_client()
 
     # Map local zones -> isolated Azure containers
-    zone_map = [
-        ("raw-private", containers["raw"], ""),
-        ("staging", containers["dev"], "staging/"),
-        ("curated", containers["dev"], "curated/"),
-        (f"releases/{release_id}", containers["dev"], f"releases/{release_id}/"),
-        ("evaluation", containers["eval"], ""),
-    ]
+    if getattr(args, "prod_only", False):
+        zone_map = [
+            (f"releases/{release_id}", containers["dev"], f"releases/{release_id}/"),
+            ("evaluation/test_sealed", containers["eval"], "test_sealed/"),
+        ]
+    else:
+        zone_map = [
+            ("raw-private", containers["raw"], ""),
+            ("staging", containers["dev"], "staging/"),
+            ("curated", containers["dev"], "curated/"),
+            (f"releases/{release_id}", containers["dev"], f"releases/{release_id}/"),
+            ("evaluation", containers["eval"], ""),
+        ]
 
     ready_upload = None
     total_files = 0
@@ -254,6 +260,8 @@ def main(argv: list[str] | None = None) -> int:
     p_pub = sub.add_parser("publish", help="Upload a verified local warehouse release to Azure Blob.")
     p_pub.add_argument("--local-root", required=True, help="Path to local warehouse root.")
     p_pub.add_argument("--release", default=os.getenv("ZUPA_RELEASE_ID", "dev-v1"))
+    p_pub.add_argument("--prod-only", action="store_true",
+                       help="Upload only Prod (team-dev/releases/<release>/ + eval-private/test_sealed/), skipping raw/staging.")
     p_pub.add_argument("--dry-run", action="store_true")
 
     p_ver = sub.add_parser("verify", help="Verify READY.json and manifest digests on Azure Blob.")
