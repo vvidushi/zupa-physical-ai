@@ -28,3 +28,9 @@ venv/
 .claude/
 
 .status_doc/
+
+# Local secrets
+.env
+.env.*
+# Azure settings (scripts/azure_storage.sh): local only; template is configs/azure.env.example
+configs/azure.env
