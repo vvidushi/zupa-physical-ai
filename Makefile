@@ -1,23 +1,20 @@
-.PHONY: install test lint smoke eval pipeline
+.PHONY: install test lint smoke warehouse-build warehouse-analyse
 
 install:
-	pip install -e ".[dev]"
+	pip install -e ".[dev,warehouse]"
 
 test:
-	pytest -q
+	python tests/main.py
 
 lint:
-	ruff check zupa tests
+	ruff check scripts tests
 
 # Gate 1: a random agent runs end-to-end and produces a valid TrialRecord.
 smoke:
-	python scripts/smoke_test.py
+	python scripts/main.py smoke
 
-# Evaluation (298-79): rebuild the side-by-side table from every model's results.
-# Run one model: python -m zupa.eval.run --policy <module:factory> --combine (see results/eval/README.md)
-eval:
-	python -m zupa.eval.run --combine
+warehouse-build:
+	python scripts/main.py warehouse build
 
-# Data pipeline: sources -> validated, transformed episodes -> DuckDB warehouse + monitoring report.
-pipeline:
-	python -m zupa.pipeline
+warehouse-analyse:
+	python scripts/main.py warehouse analyse

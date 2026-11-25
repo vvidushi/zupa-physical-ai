@@ -9,24 +9,32 @@ description = "Zero-Update Procedure Acquisition: learning unseen manipulation p
 requires-python = ">=3.10"
 dependencies = [
     "numpy>=1.24",
+    "pandas>=2.2",
+    "pyarrow>=17.0",
     "pyyaml>=6.0",
-    "zarr>=2.16",
     "opencv-python>=4.9",
-    "duckdb>=1.1",
     "scipy>=1.11",
 ]
 
 [project.optional-dependencies]
 dev = ["pytest>=8.0", "ruff>=0.5"]
+warehouse = ["azure-storage-blob>=12.23.0", "azure-identity>=1.19.0", "python-dotenv>=1.0.1"]
 models = ["torch>=2.2", "torchvision>=0.17"]   # Models 1-2: shared demo encoder + heads
 experiments = ["torch>=2.2", "torchvision>=0.17", "matplotlib>=3.8"]
 notebook = ["torch>=2.2", "torchvision>=0.17", "matplotlib>=3.8", "ipykernel>=6.29", "nbclient>=0.10", "jupytext>=1.16"]
 
-[tool.setuptools.packages.find]
-include = ["zupa*"]
+[tool.setuptools]
+package-dir = {"" = "scripts"}
+packages = [
+    "interfaces",
+    "envs",
+    "eval",
+    "skills",
+    "ditto_baseline",
+    "Model_1",
+    "Model_3",
+    "warehouse_design",
+]
 
 [tool.ruff]
 line-length = 100
-
-[tool.pytest.ini_options]
-pythonpath = ["."]

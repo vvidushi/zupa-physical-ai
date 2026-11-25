@@ -1,0 +1,25 @@
+{
+  "verified_date": "2026-11-12",
+  "sources": {
+    "sim": {
+      "source_bytes": null,
+      "pipeline_archive_bytes": null,
+      "scope": "Generated locally; no fixed remote dataset size"
+    },
+    "agilex": {
+      "source_bytes": 390000000,
+      "pipeline_archive_bytes": 390000000,
+      "scope": "Complete Hugging Face repository file listing"
+    },
+    "vrfolding": {
+      "source_bytes": 500720000000,
+      "pipeline_archive_bytes": 137810000000,
+      "scope": "Complete mirror repository; pipeline reads T-shirt archives"
+    },
+    "flatnfold": {
+      "source_bytes": 386450000000,
+      "pipeline_archive_bytes": 166910000000,
+      "scope": "10 team-indexed archives (human + robot); full OneDrive share is 17 ZIPs / 869.58 GB"
+    }
+  }
+}
