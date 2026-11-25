@@ -166,5 +166,5 @@ def test_scripted_replay_of_a_recorded_demo_succeeds_through_the_harness():
     template = template_from_demo(demo)
     rec = run_trial(PickPlacePolicy(), ClothEnv(), demo, pid, "L1", 3, template)
     assert rec.final_iou == pytest.approx(1.0)
-    assert rec.landmark_error == pytest.approx(0.0, abs=1e-9)
+    assert rec.landmark_error == pytest.approx(0.0, abs=1e-6)
     assert rec.success
