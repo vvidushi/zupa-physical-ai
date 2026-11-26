@@ -2,11 +2,13 @@
 data/raw/
 data/interim/
 data/processed/
-data/warehouse/
+data/Demo_data/
+wrk_1/data
 vid/media/
 !data/manifests/
 checkpoints/
 runs/
+results/
 wandb/
 *.ckpt
 *.pth
@@ -14,6 +16,7 @@ wandb/
 
 __pycache__/
 *.py[cod]
+.ipynb_checkpoints/
 .venv/
 venv/
 *.egg-info/
@@ -28,3 +31,7 @@ venv/
 .claude/
 
 .status_doc/
+scripts/warehouse_design/local_sample/warehouse_root/
+scripts/warehouse_design/local_sample/drive_analysis_cache/
+scripts/warehouse_design/azure_warehouse/.env
+azure.env

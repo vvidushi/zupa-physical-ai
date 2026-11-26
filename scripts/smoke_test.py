@@ -15,7 +15,7 @@ import sys
 import time
 from pathlib import Path
 
-from zupa.eval.gate1 import run_gate1, write_report
+from eval.gate1 import run_gate1, write_report
 
 
 def main(argv: list[str] | None = None) -> int:

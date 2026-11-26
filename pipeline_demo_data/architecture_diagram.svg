@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="1080" viewBox="0 0 960 1080" role="img" aria-labelledby="title desc">
+  <title id="title">ZUPA data pipeline</title>
+  <desc id="desc">Jupyter starts a Docker container from the pipeline image. The container gets data from Hugging Face, OneDrive, or the simulator, validates and transforms it, and saves NPZ files and a DuckDB catalog in a persistent Docker volume. Jupyter displays the results.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 10 5 0 10Z" fill="#64748b"/></marker>
+    <style>
+      text{font-family:Arial,Helvetica,sans-serif;fill:#17243d}
+      .heading{font-size:23px;font-weight:700}
+      .detail{font-size:17px;fill:#475569}
+      .label{font-size:15px;fill:#64748b}
+      .arrow{fill:none;stroke:#64748b;stroke-width:2.5;marker-end:url(#arrow)}
+    </style>
+  </defs>
+  <rect width="960" height="1080" rx="24" fill="#f8fafc"/>
+  <text x="480" y="52" text-anchor="middle" font-size="29" font-weight="700">ZUPA · From raw data to visible results</text>
+
+  <rect x="215" y="86" width="530" height="94" rx="18" fill="#ede9fe" stroke="#c4b5fd" stroke-width="1.5"/>
+  <text x="480" y="123" text-anchor="middle" class="heading" fill="#5b21b6">Jupyter notebook</text>
+  <text x="480" y="153" text-anchor="middle" class="detail">Control the demo · Run the pipeline</text>
+  <path d="M480 180V229" class="arrow"/>
+  <text x="499" y="211" class="label">docker run</text>
+
+  <rect x="215" y="237" width="530" height="100" rx="18" fill="#dbeafe" stroke="#93c5fd" stroke-width="1.5"/>
+  <text x="480" y="276" text-anchor="middle" class="heading">Docker container</text>
+  <text x="480" y="307" text-anchor="middle" class="detail">Runs code + Python + libraries from the image</text>
+  <path d="M480 337V380" class="arrow"/>
+
+  <rect x="215" y="388" width="530" height="94" rx="18" fill="#cffafe" stroke="#67e8f9" stroke-width="1.5"/>
+  <text x="480" y="425" text-anchor="middle" class="heading">Get data</text>
+  <text x="480" y="455" text-anchor="middle" class="detail">Hugging Face · OneDrive · Simulator</text>
+  <path d="M480 482V525" class="arrow"/>
+
+  <rect x="215" y="533" width="530" height="94" rx="18" fill="#ffedd5" stroke="#fdba74" stroke-width="1.5"/>
+  <text x="480" y="570" text-anchor="middle" class="heading">Validate → Transform</text>
+  <text x="480" y="600" text-anchor="middle" class="detail">Check quality · Prepare images, meshes, actions</text>
+  <path d="M480 627V677" class="arrow"/>
+  <text x="499" y="658" class="label">save results</text>
+
+  <rect x="115" y="685" width="730" height="180" rx="20" fill="#ecfdf5" stroke="#6ee7b7" stroke-width="1.5"/>
+  <text x="480" y="720" text-anchor="middle" class="heading">Docker volume · Persistent storage</text>
+  <rect x="141" y="740" width="326" height="99" rx="13" fill="#d1fae5"/>
+  <text x="304" y="776" text-anchor="middle" class="heading">NPZ files</text>
+  <text x="304" y="806" text-anchor="middle" class="detail">Actual processed data</text>
+  <rect x="493" y="740" width="326" height="99" rx="13" fill="#fef3c7"/>
+  <text x="656" y="776" text-anchor="middle" class="heading">DuckDB</text>
+  <text x="656" y="806" text-anchor="middle" class="detail">Catalog + paths to NPZ files</text>
+
+  <path d="M304 865V892H480V919" class="arrow"/>
+  <path d="M656 865V892H480" fill="none" stroke="#64748b" stroke-width="2.5"/>
+  <text x="500" y="915" class="label">read and display</text>
+
+  <rect x="215" y="927" width="530" height="87" rx="18" fill="#fce7f3" stroke="#f9a8d4" stroke-width="1.5"/>
+  <text x="480" y="962" text-anchor="middle" class="heading">Results in Jupyter</text>
+  <text x="480" y="991" text-anchor="middle" class="detail">Tables · Images · Action plots · Report</text>
+  <text x="480" y="1050" text-anchor="middle" font-size="16" fill="#475569">Image = packaged software   ·   Container = running software   ·   Volume = saved data</text>
+</svg>

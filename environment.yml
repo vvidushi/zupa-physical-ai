@@ -3,14 +3,10 @@ name: zupa
 channels: [pytorch, nvidia, conda-forge]
 dependencies:
   - python=3.10
-  # CUDA/torch pinned to the confirmed lab stack (298-62). DITTO + SoftGym target
-  # CUDA 12.1 (see Progress Report 1). Bump pytorch and pytorch-cuda together and
-  # in lockstep with the pytorch channel build if the lab GPU/driver changes.
-  - pytorch=2.2.*
-  - pytorch-cuda=12.1
   - pip
+  # TODO(Phase 0.2): pin exact CUDA / torch versions once the lab GPU is confirmed
+  # - pytorch=2.*
+  # - pytorch-cuda=12.1
   - pip:
       - -e .
-      # Model-1 (SmolVLA/ACT) training stack is pinned under 298-83/298-84, not
-      # here. Keep compatible with torch 2.2 / py3.10 when frozen:
-      #   lerobot, diffusers, transformers, peft
+      # TODO(Phase 0.2): lerobot, diffusers, transformers, peft -- pinned
