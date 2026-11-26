@@ -1,4 +1,4 @@
-.PHONY: install test lint smoke eval pipeline azure-login azure-push azure-pull azure-ls
+.PHONY: install test lint smoke eval pipeline
 
 install:
 	pip install -e ".[dev]"
@@ -21,17 +21,3 @@ eval:
 # Data pipeline: sources -> validated, transformed episodes -> DuckDB warehouse + monitoring report.
 pipeline:
 	python -m zupa.pipeline
-
-# Shared Azure Blob Storage for gitignored artifacts (docs/azure_storage.md).
-# PATHS="data/warehouse" narrows a push/pull; the default skips data/raw.
-azure-login:
-	scripts/azure_storage.sh login
-
-azure-push:
-	scripts/azure_storage.sh push $(PATHS)
-
-azure-pull:
-	scripts/azure_storage.sh pull $(PATHS)
-
-azure-ls:
-	scripts/azure_storage.sh ls $(PREFIX)
