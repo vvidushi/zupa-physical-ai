@@ -15,7 +15,6 @@ from dataclasses import dataclass
 
 import cv2
 import numpy as np
-
 from interfaces.constants import SUCCESS_IOU_TAU, SUCCESS_LANDMARK_EPS
 from interfaces.schema import Obs
 
@@ -59,8 +58,12 @@ def success(
     tau: float = SUCCESS_IOU_TAU,
     eps: float = SUCCESS_LANDMARK_EPS,
 ) -> bool:
-    return mask_iou(final.garment_mask, template.mask) >= tau and \
-        max_landmark_error(final, template) <= eps
+    shape_ok = mask_iou(final.garment_mask, template.mask) >= tau
+    if template.visible is not None and not any(template.visible.values()):
+        # The target itself hides every landmark (a two-hand towel quarter fold
+        # stacks all four corners), so the shape is all that can be checked.
+        return shape_ok
+    return shape_ok and max_landmark_error(final, template) <= eps
 
 
 # --- pose-aligned rule (298-77, round 2) ---------------------------------------

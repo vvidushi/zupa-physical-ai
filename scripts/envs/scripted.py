@@ -1,39 +1,48 @@
 """Scripted pick-and-place folds: the Gate 1 "scripted policy" and the expert
 behind SoftGym episode generation (WORKFLOW 2.4, dev procedures only).
 
-Each procedure is a sequence of (grasp landmark, place landmark) pairs. The
-policy reads landmark positions from ``Obs`` and dead-reckons its own
-end-effector position from ``GRIPPER_HOME``, the same way Model 3 does.
+Each procedure is a sequence of fold steps. A step gives each hand (left,
+right) a (grasp landmarks, place landmarks) move, or None to keep that hand
+still, and both hands run their moves together. The policy reads landmark
+positions from ``Obs`` and dead-reckons both end-effector positions from
+``GRIPPER_HOME``, the same way Model 3 does.
 """
 from __future__ import annotations
 
 import numpy as np
-
-from envs.cloth_env import GRIPPER_HOME, ClothEnv
 from eval.metrics import FoldTemplate
+from interfaces.base import ZeroUpdatePolicy
 from interfaces.constants import DEMO_FRAMES, MAX_D_POS
 from interfaces.schema import Action, Demo, Level, Obs
-from interfaces.base import ZeroUpdatePolicy
 from skills.primitives import clip_step
 
-Point = tuple[str, ...]   # landmarks whose mean is the grasp / place point
+from envs.cloth_env import GRIPPER_HOME, ClothEnv, bimanual
 
-# One gripper cannot fold an edge by its corners without dragging the far
-# corner (the edge is shorter than the diagonal it would have to span), so an
-# edge fold pinches the middle of the edge; the corners follow loosely.
+Point = tuple[str, ...]           # landmarks whose mean is the grasp / place point
+Move = tuple[Point, Point]        # (grasp, place) for one hand
+FoldStep = tuple[Move | None, Move | None]   # (left hand, right hand); None = idle
+
+# Edge folds hold both corners of the edge, one per hand, the way a person
+# folds a towel or a T-shirt body. Sleeves go in one at a time: pulling both
+# toward the centre at once drags the whole shirt inward.
 TL, TR, BL, BR = "corner_TL", "corner_TR", "corner_BL", "corner_BR"
-_SLEEVES_IN = (
-    (("sleeve_L_cuff",), ("centerline",)), (("sleeve_R_cuff",), ("centerline",)),
+_SLEEVES_IN: tuple[FoldStep, ...] = (
+    ((("sleeve_L_cuff",), ("centerline",)), None),
+    (None, (("sleeve_R_cuff",), ("centerline",))),
 )
-_BODY_UP = ((("collar",), ("hem_L", "hem_R")),)   # the shoulder midpoint is the neck hole
-FOLD_SCRIPTS: dict[str, tuple[tuple[Point, Point], ...]] = {
-    "fold_towel_half": (((TL, TR), (BL, BR)),),
-    "fold_towel_quarters": (((TL, TR), (BL, BR)), ((BR,), (BL,))),
-    "fold_napkin_triangle": (((TL,), (BR,)),),
+# The shoulders sit under the folded sleeves by now, so each hand pinches
+# between the collar and its shoulder, which stays on the top layer.
+_BODY_UP: tuple[FoldStep, ...] = (
+    ((("collar", "shoulder_L"), ("hem_L",)), (("collar", "shoulder_R"), ("hem_R",))),
+)
+FOLD_SCRIPTS: dict[str, tuple[FoldStep, ...]] = {
+    "fold_towel_half": ((((TL,), (BL,)), ((TR,), (BR,))),),
+    "fold_towel_quarters": ((((TL,), (BL,)), ((TR,), (BR,))), (None, ((BR,), (BL,)))),
+    "fold_napkin_triangle": ((((TL,), (BR,)), None),),
     "fold_tshirt_basic": _SLEEVES_IN + _BODY_UP,
     "fold_tshirt_sleeves_in": _SLEEVES_IN,
     "fold_longsleeve_basic": _SLEEVES_IN + _BODY_UP,
-    "fold_pants_half": (((TL, TR), ("hem_L", "hem_R")),),
+    "fold_pants_half": ((((TL,), ("hem_L",)), ((TR,), ("hem_R",))),),
 }
 
 LIFT = 0.08         # approach / retreat height above the cloth, metres
@@ -45,13 +54,13 @@ REACH_TOL = 1e-3
 class PickPlacePolicy(ZeroUpdatePolicy):
     name = "scripted"
 
-    def __init__(self, scripts: dict[str, tuple[tuple[Point, Point], ...]] | None = None):
+    def __init__(self, scripts: dict[str, tuple[FoldStep, ...]] | None = None):
         self.scripts = FOLD_SCRIPTS if scripts is None else scripts
 
     def reset(self, demo: Demo) -> None:
-        self._pairs = list(self.scripts[demo.procedure_id])
-        self._ee = GRIPPER_HOME.copy()
-        self._queue: list[tuple[np.ndarray | None, float]] = []
+        self._steps = list(self.scripts[demo.procedure_id])
+        self._ee = GRIPPER_HOME.copy()     # (2, 3): left, right
+        self._queue: list[tuple[list[np.ndarray | None], np.ndarray]] = []
         self._seen: dict[str, np.ndarray] = {}
 
     def _see(self, obs: Obs) -> None:
@@ -63,7 +72,7 @@ class PickPlacePolicy(ZeroUpdatePolicy):
     def _point(self, names: Point) -> np.ndarray:
         return np.mean([self._seen[n] for n in names], axis=0)
 
-    def _plan(self, src: np.ndarray, dst: np.ndarray) -> None:
+    def _waypoints(self, src: np.ndarray, dst: np.ndarray) -> list[tuple[np.ndarray | None, float]]:
         """Approach, grasp, swing over the fold hinge on a half circle, release.
 
         A straight lift-and-carry stretches the flap past its length and drags
@@ -77,32 +86,51 @@ class PickPlacePolicy(ZeroUpdatePolicy):
             mid + (src - mid) * np.cos(a) + np.array([0, 0, max(radius * np.sin(a), PLACE_Z)])
             for a in np.linspace(0, np.pi, ARC_POINTS)[1:]
         ]
-        self._queue = [
+        return [
             (src + up, 0.0), (src, 0.0), (None, 1.0),             # approach, descend, close
             *((p, 1.0) for p in arc),                             # swing over the hinge
             (dst + np.array([0, 0, PLACE_Z]), 1.0), (None, 0.0),  # set down, open
             (dst + up, 0.0),                                      # retreat
         ]
 
+    def _plan(self, step: FoldStep) -> None:
+        """Both hands' waypoints in lockstep; an idle hand stays where it is, open.
+
+        Every move has the same waypoint pattern, so the hands close and open
+        on the same action.
+        """
+        per_hand = [
+            self._waypoints(self._point(move[0]), self._point(move[1])) if move else None
+            for move in step
+        ]
+        template = next(w for w in per_hand if w is not None)
+        for h, w in enumerate(per_hand):
+            if w is None:
+                per_hand[h] = [(None if t is None else self._ee[h].copy(), 0.0) for t, _ in template]
+        self._queue = [
+            ([per_hand[0][k][0], per_hand[1][k][0]], np.array([per_hand[0][k][1], per_hand[1][k][1]]))
+            for k in range(len(template))
+        ]
+
     def act(self, obs: Obs) -> Action | None:
         self._see(obs)
         while True:
             if not self._queue:
-                if not self._pairs:
+                if not self._steps:
                     return None
-                src, dst = self._pairs.pop(0)
-                self._plan(self._point(src), self._point(dst))
-            target, grip = self._queue[0]
-            if target is None:                       # a gripper-only step
+                self._plan(self._steps.pop(0))
+            targets, grips = self._queue[0]
+            if all(t is None for t in targets):      # a gripper-only step
                 self._queue.pop(0)
-                return Action(d_pos=np.zeros(3), d_rot=np.zeros(3), gripper=grip)
-            delta = target - self._ee
-            if np.linalg.norm(delta) <= REACH_TOL:
+                return bimanual(np.zeros((2, 3)), grips)
+            delta = np.stack([np.zeros(3) if t is None else t - ee
+                              for t, ee in zip(targets, self._ee)])
+            if (np.linalg.norm(delta, axis=1) <= REACH_TOL).all():
                 self._queue.pop(0)
                 continue
-            step = clip_step(delta, MAX_D_POS)
+            step = np.stack([clip_step(d, MAX_D_POS) for d in delta])
             self._ee = self._ee + step
-            return Action(d_pos=step, d_rot=np.zeros(3), gripper=grip)
+            return bimanual(step, grips)
 
 
 class RandomPolicy(ZeroUpdatePolicy):
@@ -120,10 +148,10 @@ class RandomPolicy(ZeroUpdatePolicy):
         if self._n >= self._max:
             return None
         self._n += 1
-        return Action(
-            d_pos=clip_step(self._rng.uniform(-MAX_D_POS, MAX_D_POS, 3), MAX_D_POS),
-            d_rot=np.zeros(3),
-            gripper=float(self._rng.random() < 0.5),
+        return bimanual(
+            np.stack([clip_step(self._rng.uniform(-MAX_D_POS, MAX_D_POS, 3), MAX_D_POS)
+                      for _ in range(2)]),
+            (self._rng.random(2) < 0.5).astype(float),
         )
 
 
