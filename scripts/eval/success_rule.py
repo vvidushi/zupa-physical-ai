@@ -32,7 +32,6 @@ from pathlib import Path
 
 import cv2
 import numpy as np
-
 from envs import make_env
 from envs.scripted import (
     FOLD_SCRIPTS,
@@ -41,11 +40,12 @@ from envs.scripted import (
     record_demo,
     template_from_demo,
 )
-from eval.harness import run_trial
-from eval.metrics import align_mask, aligned_landmark_error
 from interfaces.constants import SUCCESS_IOU_TAU, SUCCESS_LANDMARK_EPS
 from interfaces.loaders import REPO_ROOT, dev_procedures
 from interfaces.schema import Demo, Obs, Perturbation
+
+from eval.harness import run_trial
+from eval.metrics import align_mask, aligned_landmark_error
 
 LABELS_DIR = REPO_ROOT / "data" / "labels"
 MANIFEST_PATH = LABELS_DIR / "success_episodes.json"
@@ -76,12 +76,12 @@ class SloppyPolicy(PickPlacePolicy):
     def reset(self, demo: Demo) -> None:
         super().reset(demo)
         if self.keep is not None:
-            self._pairs = self._pairs[:self.keep]
+            self._steps = self._steps[:self.keep]
         self._rng = np.random.default_rng(self.seed)
 
-    def _plan(self, src: np.ndarray, dst: np.ndarray) -> None:
-        a = self._rng.uniform(0, 2 * np.pi)
-        super()._plan(src, dst + self.offset * np.array([np.cos(a), np.sin(a), 0.0]))
+    def _waypoints(self, src: np.ndarray, dst: np.ndarray) -> list:
+        a = self._rng.uniform(0, 2 * np.pi)   # each hand misses in its own direction
+        return super()._waypoints(src, dst + self.offset * np.array([np.cos(a), np.sin(a), 0.0]))
 
 
 @dataclass

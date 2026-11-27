@@ -12,15 +12,19 @@ or ``SoftGymClothSim`` (FleX, Linux + NVIDIA GPU). Cameras, masks, landmarks,
 scene variation and perturbations are shared, so the two backends are
 interchangeable from the harness's point of view.
 
-The gripper is a single pinch point. It starts every episode at
-``GRIPPER_HOME``; policies that dead-reckon their end-effector position (Model 3)
-must use the same home.
+There are two grippers, left and right, each a pinch point. ``Action``'s
+``d_pos``/``d_rot``/``gripper`` drive the left hand and ``right_*`` the right
+(``bimanual`` builds one from per-hand arrays). They start every episode at
+``GRIPPER_HOME`` (left at -x, right at +x); policies that dead-reckon their
+end-effector positions (Model 3) must use the same homes.
 """
 from __future__ import annotations
 
 from typing import Protocol
 
 import numpy as np
+from interfaces.constants import IMAGE_HW, MAX_D_POS
+from interfaces.schema import Action, Landmark, Level, Obs, Perturbation
 
 from envs.garments import (
     ClothMesh,
@@ -33,10 +37,9 @@ from envs.garments import (
 )
 from envs.grid_sim import GridClothSim
 from envs.render import REFERENCE_CAM, Camera, default_cameras, render, top_visibility
-from interfaces.constants import IMAGE_HW, MAX_D_POS, MAX_D_ROT
-from interfaces.schema import Action, Landmark, Level, Obs, Perturbation
 
-GRIPPER_HOME = np.array([0.0, 0.0, 0.12])
+GRIPPER_HOME = np.array([[-0.15, 0.0, 0.12],    # left hand
+                         [0.15, 0.0, 0.12]])    # right hand
 WORKSPACE_LO = np.array([-0.6, -0.6, 0.0])
 WORKSPACE_HI = np.array([0.6, 0.6, 0.4])
 ACTION_DT = 0.1           # seconds of simulated time per action
@@ -52,27 +55,48 @@ class ClothSim(Protocol):
     thickness: float
 
     def load(self, mesh: ClothMesh, rest: np.ndarray, stiffness: float,
-             gripper: np.ndarray) -> None: ...
+             grippers: np.ndarray) -> None: ...
     def positions(self) -> np.ndarray: ...
     def set_positions(self, x: np.ndarray) -> None: ...
-    def gripper(self) -> np.ndarray: ...
-    def held(self) -> np.ndarray: ...
-    def grasp(self) -> int: ...
-    def release(self) -> None: ...
-    def move_gripper(self, to: np.ndarray) -> None: ...
+    def grippers(self) -> np.ndarray: ...                      # (2, 3)
+    def held(self, hand: int | None = None) -> np.ndarray: ...
+    def grasp(self, hand: int) -> int: ...
+    def release(self, hand: int) -> None: ...
+    def move_grippers(self, to: np.ndarray) -> None: ...       # (2, 3)
     def settle(self, n: int = 1) -> None: ...
+
+
+def bimanual(d_pos: np.ndarray, gripper: np.ndarray, d_rot: np.ndarray | None = None) -> Action:
+    """Build an ``Action`` from per-hand arrays: ``d_pos``/``d_rot`` (2, 3), ``gripper`` (2,), left first."""
+    d_pos = np.asarray(d_pos, dtype=float).reshape(2, 3)
+    d_rot = np.zeros((2, 3)) if d_rot is None else np.asarray(d_rot, dtype=float).reshape(2, 3)
+    g = np.asarray(gripper, dtype=float).reshape(2)
+    return Action(d_pos=d_pos[0], d_rot=d_rot[0], gripper=float(g[0]),
+                  right_d_pos=d_pos[1], right_d_rot=d_rot[1], right_gripper=float(g[1]))
+
+
+def hands(action: Action) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """An ``Action`` as per-hand arrays: d_pos (2, 3), d_rot (2, 3), gripper (2,), left first."""
+    return (np.stack([np.asarray(action.d_pos, float), np.asarray(action.right_d_pos, float)]),
+            np.stack([np.asarray(action.d_rot, float), np.asarray(action.right_d_rot, float)]),
+            np.array([action.gripper, action.right_gripper], dtype=float))
 
 
 def _check_action(action: Action) -> None:
     """Reject malformed actions loudly instead of clipping them into something plausible."""
     if not isinstance(action, Action):
         raise TypeError(f"expected an Action, got {type(action).__name__}")
-    if np.shape(action.d_pos) != (3,) or np.shape(action.d_rot) != (3,):
-        raise ValueError("Action.d_pos and Action.d_rot must have shape (3,)")
-    if not (np.isfinite(action.d_pos).all() and np.isfinite(action.d_rot).all()):
+    for name in ("d_pos", "d_rot", "right_d_pos", "right_d_rot"):
+        if np.shape(getattr(action, name)) != (3,):
+            raise ValueError(f"Action.{name} must have shape (3,)")
+    for name in ("gripper", "right_gripper"):
+        if np.ndim(getattr(action, name)) != 0:
+            raise ValueError(f"Action.{name} must be a single number")
+    d_pos, d_rot, g = hands(action)
+    if not (np.isfinite(d_pos).all() and np.isfinite(d_rot).all() and np.isfinite(g).all()):
         raise ValueError("Action contains NaN or inf")
-    if not 0.0 <= float(action.gripper) <= 1.0:
-        raise ValueError(f"Action.gripper must be in [0, 1], got {action.gripper}")
+    if not ((g >= 0.0) & (g <= 1.0)).all():
+        raise ValueError(f"Action grippers must be in [0, 1], got {g.tolist()}")
 
 
 def _clip_norm(v: np.ndarray, limit: float) -> np.ndarray:
@@ -106,25 +130,27 @@ class ClothEnv:
             self.sim.set_positions(x)
         self.sim.settle(SETTLE_STEPS)
 
-        self._closed = False
+        self._closed = np.zeros(2, dtype=bool)
         self._occluded: dict[str, int] = {}
         self.t = 0.0
         return self.observe()
 
     def step(self, action: Action) -> Obs:
         _check_action(action)
-        d_pos = _clip_norm(action.d_pos, MAX_D_POS)
-        _clip_norm(action.d_rot, MAX_D_ROT)   # a pinch point has no orientation to apply
-        closed = float(action.gripper) >= 0.5
+        d_pos, _, grippers = hands(action)
+        d_pos = np.stack([_clip_norm(d, MAX_D_POS) for d in d_pos])
+        # a pinch point has no orientation to apply, so d_rot is validated and dropped
+        closed = grippers >= 0.5
 
-        if closed and not self._closed:
-            self.sim.grasp()
-        elif not closed and self._closed:
-            self.sim.release()
+        for hand in range(2):
+            if closed[hand] and not self._closed[hand]:
+                self.sim.grasp(hand)
+            elif not closed[hand] and self._closed[hand]:
+                self.sim.release(hand)
         self._closed = closed
 
-        target = np.clip(self.sim.gripper() + d_pos, WORKSPACE_LO, WORKSPACE_HI)
-        self.sim.move_gripper(target)
+        target = np.clip(self.sim.grippers() + d_pos, WORKSPACE_LO, WORKSPACE_HI)
+        self.sim.move_grippers(target)
         self.t += ACTION_DT
         self._occluded = {k: n - 1 for k, n in self._occluded.items() if n > 1}
         return self.observe()
@@ -137,7 +163,8 @@ class ClothEnv:
         free[self.sim.held()] = False
 
         if perturbation.kind == "grasp_slip":
-            self.sim.release()            # gripper stays closed but holds nothing
+            for hand in range(2):         # grippers stay closed but hold nothing
+                self.sim.release(hand)
         elif perturbation.kind == "cloth_displacement":
             angle = self._rng.uniform(0, 2 * np.pi)
             x[free, :2] += 0.05 * mag * np.array([np.cos(angle), np.sin(angle)])
@@ -170,7 +197,7 @@ class ClothEnv:
 
     def observe(self) -> Obs:
         x = self.sim.positions()
-        g = self.sim.gripper()
+        g = self.sim.grippers()
         rgb, depth, cam_K, cam_T, mask = {}, {}, {}, {}, None
         for cid, cam in self.cameras.items():
             rgb[cid], depth[cid], m = render(
