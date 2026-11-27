@@ -49,13 +49,13 @@ def test_report_files(gate, tmp_path):
     assert (tmp_path / "summary.md").read_text().startswith("# Gate 1: PASS")
 
 
-def test_all_landmarks_hidden_is_a_failure_not_an_error():
+def test_all_landmarks_hidden_is_a_result_not_an_error():
     rec = TrialRecord(model_name="scripted", procedure_id=PID, level="L0", seed=0, perturbation=None,
                       steps=[None], success=False, final_iou=0.97, landmark_error=float("inf"),
                       action_count=1)
     assert _check_record(rec) == []
-    rec.success = True
-    assert _check_record(rec)
+    rec.success = True                  # the target hid every landmark too: judged by shape
+    assert _check_record(rec) == []
     rec.success, rec.landmark_error = False, float("nan")
     assert _check_record(rec)
 
