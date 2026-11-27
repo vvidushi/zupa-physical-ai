@@ -94,22 +94,23 @@ Every existing CSV in the raw/interim/manifest stage is modeled as its own sourc
 
 ---
 
-## 5. Quickstart: Local / Google Drive → Azure Production
+## 5. Quickstart: OneDrive / Sim → Azure Production (`prod-v1`)
 
 ```bash
-# 1. Build, verify & upload Stage + Gold (Prod) to Google Drive (single notebook)
-jupyter nbconvert --to notebook --execute --inplace \
-  scripts/warehouse_design/local_sample/warehouse_stage_and_gold.ipynb
-
-# 2. Analyse & SHA-256 verify Stage + Gold from Google Drive
-jupyter nbconvert --to notebook --execute --inplace \
-  scripts/warehouse_design/local_sample/analyse_stage_and_prod_from_drive.ipynb
-
-# 3. Configure & publish to Azure Blob
+# 1. Configure Azure Blob credentials
 pip install -r scripts/warehouse_design/azure_warehouse/requirements.txt
 cp scripts/warehouse_design/azure_warehouse/.env.example scripts/warehouse_design/azure_warehouse/.env
-python scripts/warehouse_design/azure_warehouse/azure_blob_warehouse.py bootstrap
-python scripts/warehouse_design/azure_warehouse/azure_blob_warehouse.py publish \
-  --local-root scripts/warehouse_design/local_sample/warehouse_root --release dev-v1
-python scripts/warehouse_design/azure_warehouse/azure_blob_warehouse.py verify --release dev-v1
+
+# 2. Stream Flat'n'Fold + generate FoldDemo-60 & 2-hand SoftGym -> assemble prod-v1 -> publish & verify
+PYTHONPATH=scripts python scripts/warehouse_design/azure_warehouse/build_prod_from_raw.py \
+  --stage all --out-root /tmp/zupa_prod_rgbd16 --release prod-v1 --softgym-episodes 1000 --rgb-frames 16 --verify
+
+# 3. Stage prod-v1 locally for training / evaluation and load via interfaces.loaders
+PYTHONPATH=scripts python scripts/warehouse_design/azure_warehouse/azure_blob_warehouse.py \
+  stage-local --release prod-v1 --dest data/warehouse
 ```
+
+In Python, all models and the baseline read from the staged release through `scripts/interfaces/loaders.py`:
+- `load_demo(procedure_id, take=0)` → `Demo` (`11` RGB-D `Obs` keyframes, `14-D` `states`/`actions`, `fps`, `landmarks`)
+- `load_warehouse_dev_splits(prod_dir, seed=...)` → `80% train / 10% val` grouped by `garment_group`
+- `load_dsl_pairs(split, prod_dir=...)` → Model 3 `(bundle_key, dsl_program)` pairs
