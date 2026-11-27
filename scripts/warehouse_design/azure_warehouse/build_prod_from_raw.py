@@ -737,9 +737,12 @@ def build_prod_warehouse(
             {
                 "release_id": release_id,
                 "episode_id": ep_id,
+                "procedure_id": rec["procedure_id"],
+                "study_role": "dev",
                 "split": split,
-                "transform_version": TRANSFORM_VERSION,
-                "assigned_at": now,
+                "garment_group": rec["garment_group"],
+                "bundle_key": bundle_rel,
+                "bundle_sha256": b_sha,
             }
         )
         if src in ("flatnfold", "softgym"):

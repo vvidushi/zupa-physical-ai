@@ -21,6 +21,16 @@ from interfaces.encoder import DemoEncoder
 from Model_1.train import ACTION_DIM, ActionChunkHead, action_to_vec, vec_to_action
 
 
+def load_policy(ckpt_path: str, device: str = "cpu") -> "DemoConditionedACT":
+    """Rebuild the zero-update policy from a `best.pt` written by `Model_1/run_m1.py`."""
+    ck = torch.load(ckpt_path, map_location=device)
+    head = ActionChunkHead(**ck["model_cfg"])
+    head.load_state_dict(ck["model"])
+    enc = ck["encoder_cfg"]
+    encoder = DemoEncoder(enc["backbone"], pretrained=enc["pretrained"])
+    return DemoConditionedACT(encoder.to(device), head.to(device))
+
+
 class DemoConditionedACT(ZeroUpdatePolicy):
     name = "m1_act"
 

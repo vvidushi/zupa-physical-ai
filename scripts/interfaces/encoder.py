@@ -62,7 +62,9 @@ class DemoEncoder(nn.Module):
         return next(self.backbone.parameters()).device
 
     def _images(self, frames: list[Obs]) -> torch.Tensor:
-        rgb = np.stack([f.rgb[self.camera] for f in frames])            # (N, H, W, 3) uint8
+        return self._prep(np.stack([f.rgb[self.camera] for f in frames]))   # (N, H, W, 3) uint8
+
+    def _prep(self, rgb: np.ndarray) -> torch.Tensor:
         x = torch.from_numpy(rgb).to(self.device).permute(0, 3, 1, 2).float() / 255.0
         x = F.interpolate(x, size=(self.image_size, self.image_size), mode="bilinear",
                           antialias=True, align_corners=False)
@@ -72,6 +74,11 @@ class DemoEncoder(nn.Module):
     def encode_frames(self, frames: list[Obs]) -> torch.Tensor:
         """(N, D) features for a list of observations."""
         return self.backbone(self._images(frames))
+
+    @torch.no_grad()
+    def encode_rgb(self, rgb: np.ndarray) -> torch.Tensor:
+        """(N, D) features for a raw (N, H, W, 3) uint8 array (warehouse keyframes)."""
+        return self.backbone(self._prep(rgb))
 
     @torch.no_grad()
     def encode_demo(self, demo: Demo) -> DemoEmbedding:

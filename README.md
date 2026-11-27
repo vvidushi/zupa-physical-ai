@@ -60,6 +60,23 @@ make test
 make smoke      # Gate 1 — currently fails by design, see docs/WORKFLOW.md
 ```
 
+## Train Model 1 on the GPU lab (one command)
+
+`scripts/Model_1/run_m1.py` stages `prod-v1` from Azure, trains, keeps the best checkpoint, and writes
+everything back to Azure `results-private/model_1/<run_id>/`.
+
+```bash
+pip install -e ".[models,warehouse]"
+cp scripts/warehouse_design/azure_warehouse/.env.example scripts/warehouse_design/azure_warehouse/.env
+# edit .env: AZURE_AUTH_MODE=sas (+ URL/token) or connection_string, or `az login` for Entra ID
+python scripts/Model_1/run_m1.py --release prod-v1 --epochs 60 --data-dir /scratch/$USER/zupa
+```
+
+Watch progress in the console, `runs/model_1/<run_id>/train.log`, or `metrics.jsonl` (one JSON line per
+epoch). Outputs: `best.pt` (lowest val L1), `last.pt` (resume with `--resume`), `config.json`.
+Useful flags: `--no-upload`, `--no-pretrained` (offline GPU node), `--no-demo` (ablation), `--device cuda:1`.
+Load a trained policy with `Model_1.policy.load_policy("best.pt")`.
+
 ## Layout
 
 ```
@@ -68,7 +85,7 @@ pipeline_demo_data/     small sample data used by docs/TA_Demo/ (full data & res
 scripts/                ALL code, library modules, training & warehouse notebooks (CLI: scripts/main.py)
   main.py               unified CLI (smoke | eval | train | ditto | warehouse)
   warehouse_design/     schemas.py, azure_warehouse/, local_sample/ (Stage + Gold 80/10/10 sealed test)
-  Model_1/              14-D bimanual ACT (policy.py, train.py, train_m1_tiny.ipynb)
+  Model_1/              14-D bimanual ACT (run_m1.py = the one script to run; policy.py, train.py)
   Model_3/              Hierarchical DSL + VLM LoRA (dsl.py, parser.py, policy.py, train_m3_lora.py)
   ditto_baseline/       DITTO geometry/policy, Table II & Flat'n'Fold evaluation/analysis scripts
   interfaces/           shared contracts (constants.py, schema.py, loaders.py, base.py, encoder.py)
