@@ -48,9 +48,9 @@ SCRIPTS_DIR = SCRIPT_DIR.parents[1]
 if str(SCRIPTS_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPTS_DIR))
 
-from warehouse_design.ingest.onedrive import list_share
-from warehouse_design.ingest.remote_zip import RemoteZip
-from warehouse_design.schemas import (
+from warehouse_design.ingest.onedrive import list_share  # noqa: E402
+from warehouse_design.ingest.remote_zip import RemoteZip  # noqa: E402
+from warehouse_design.schemas import (  # noqa: E402
     DITTO_REFERENCE_SCHEMA,
     DYNAMICS_SCHEMA,
     EPISODE_SCHEMA,
@@ -783,7 +783,7 @@ def build_prod_warehouse(
                     "episode_id": ep_id,
                     "procedure_id": rec["procedure_id"],
                     "garment_group": rec["garment_group"],
-                    "dsl_text": f"GRASP(left_corner); FOLD(left_corner, center); RELEASE(); SMOOTH()",
+                    "dsl_text": "GRASP(left_corner); FOLD(left_corner, center); RELEASE(); SMOOTH()",
                     "n_ops": 4,
                     "bundle_key": bundle_rel,
                 }

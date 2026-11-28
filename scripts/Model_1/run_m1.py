@@ -11,12 +11,12 @@ What it does
              already there) and verifies READY.json + manifest SHA-256. The sealed test set is never touched.
   2. DATA    80% train / 10% val by garment_group (`interfaces.loaders.load_warehouse_dev_splits`, which
              raises on any sealed row). Each training item = (demo of the same procedure from ANOTHER
-             garment, current RGB keyframe, time, previous action) -> next 16 bimanual 14-D actions.
+             episode, current RGB keyframe, time, previous action) -> next 16 bimanual 14-D actions.
              Frozen ResNet-18 features are computed once and cached, so training the ACT head is fast.
   3. TRAIN   L1 action-chunk loss (ACT), AdamW + cosine LR, grad clipping, early stopping.
   4. SAVE    `best.pt` (lowest val L1), `last.pt` (resumable), `metrics.jsonl`, `train.log`, `config.json`
              under --out-dir/<run_id>/, and mirrored to `results-private/model_1/<run_id>/` on Azure
-             every time val improves and at the end.
+             after each epoch and at the end.
 
 Outputs to watch:  train.log (human readable)  and  metrics.jsonl (one JSON object per epoch).
 """
@@ -30,6 +30,7 @@ import logging
 import math
 import os
 import random
+import shutil
 import sys
 import time
 from concurrent.futures import ThreadPoolExecutor
@@ -192,36 +193,58 @@ def _verify_release(rel_dir: Path) -> Path:
     digest = hashlib.sha256((rel_dir / "manifest.json").read_bytes()).hexdigest()
     if digest != ready["manifest_sha256"]:
         raise RuntimeError("manifest.json SHA-256 does not match READY.json (corrupt/partial download)")
+    artifacts = json.loads((rel_dir / "manifest.json").read_text()).get("artifacts", {})
+    for name in ("episode", "release_member"):
+        if artifacts:
+            expected = artifacts[name]["sha256"]
+            path = rel_dir / "catalog" / f"{name}.parquet"
+            if hashlib.sha256(path.read_bytes()).hexdigest() != expected:
+                raise RuntimeError(f"Catalog checksum mismatch: {path}; re-stage the release")
     log.info("STAGE  release verified (READY.json ok, manifest sha256 %s...)", digest[:12])
     return rel_dir
 
 
 class ResultsSink:
-    """Mirror run artefacts to `results-private/<prefix>/<run_id>/`. Never crashes training."""
+    """Mirror run artefacts to `results-private/<prefix>/<run_id>/`."""
 
-    def __init__(self, enabled: bool, prefix: str, run_id: str):
+    def __init__(self, enabled: bool, prefix: str, run_id: str, allow_existing: bool = False):
         self.enabled, self.prefix, self.run_id, self._cc = enabled, prefix, run_id, None
+        self._uploaded: dict[str, tuple[int, int]] = {}
         if not enabled:
             return
         try:
             az = _azure()
-            self._cc = az.get_blob_service_client().get_container_client(az.container_names()["results"])
+            self._cc = az.get_blob_service_client(max_single_put_size=4 * 1024 * 1024,
+                                                 max_block_size=4 * 1024 * 1024).get_container_client(
+                                                     az.container_names()["results"])
+            if not allow_existing and next(iter(self._cc.list_blobs(name_starts_with=f"{prefix}/{run_id}/")), None):
+                raise FileExistsError(f"Azure run already exists: {prefix}/{run_id}")
             log.info("AZURE  results -> %s/%s/%s/", self._cc.container_name, prefix, run_id)
         except Exception as e:  # noqa: BLE001
-            log.warning("AZURE  results upload disabled (%s: %s)", type(e).__name__, e)
-            self.enabled = False
+            raise RuntimeError("Azure results initialization failed; use --no-upload only for local runs") from e
 
-    def upload(self, *paths: Path) -> None:
+    def upload(self, *paths: Path) -> bool:
         if not self.enabled:
-            return
+            return True
+        success = True
         for p in paths:
             if not p.is_file():
+                log.warning("AZURE  missing output: %s", p)
+                success = False
+                continue
+            stat = p.stat()
+            signature = (stat.st_size, stat.st_mtime_ns)
+            if self._uploaded.get(p.name) == signature:
                 continue
             try:
                 with p.open("rb") as f:
-                    self._cc.upload_blob(f"{self.prefix}/{self.run_id}/{p.name}", f, overwrite=True)
+                    self._cc.upload_blob(f"{self.prefix}/{self.run_id}/{p.name}", f, overwrite=True,
+                                         max_concurrency=4)
+                self._uploaded[p.name] = signature
             except Exception as e:  # noqa: BLE001
                 log.warning("AZURE  upload of %s failed (%s: %s)", p.name, type(e).__name__, e)
+                success = False
+        return success
 
 
 # =============================================================================================
@@ -236,6 +259,7 @@ class Ep:
     split: str
     fps: float
     bundle_key: str
+    bundle_sha256: str = ""
 
 
 def read_episodes(rel_dir: Path, members: list[dict]) -> list[Ep]:
@@ -244,7 +268,7 @@ def read_episodes(rel_dir: Path, members: list[dict]) -> list[Ep]:
     for m in members:
         e = meta[m["episode_id"]]
         out.append(Ep(m["episode_id"], m["procedure_id"], e["source_name"], m["split"],
-                      float(e.get("fps") or 10.0), m["bundle_key"]))
+                      float(e.get("fps") or 10.0), m["bundle_key"], m.get("bundle_sha256") or ""))
     return out
 
 
@@ -255,7 +279,19 @@ def load_features(rel_dir: Path, eps: list[Ep], encoder: DemoEncoder, cache_path
     acts: dict[str, np.ndarray] = {}
     t0, new = time.time(), 0
     for i, ep in enumerate(eps):
-        with np.load(_resolve_bundle_path(rel_dir, ep.bundle_key), allow_pickle=False) as b:
+        bundle = _resolve_bundle_path(rel_dir, ep.bundle_key)
+        if ep.bundle_sha256:
+            with bundle.open("rb") as f:
+                actual = hashlib.file_digest(f, "sha256").hexdigest() if hasattr(hashlib, "file_digest") else None
+            if actual is None:
+                h = hashlib.sha256()
+                with bundle.open("rb") as f:
+                    for block in iter(lambda: f.read(1024 * 1024), b""):
+                        h.update(block)
+                actual = h.hexdigest()
+            if actual != ep.bundle_sha256:
+                raise RuntimeError(f"Bundle checksum mismatch: {bundle}; remove that file and re-stage")
+        with np.load(bundle, allow_pickle=False) as b:
             acts[ep.episode_id] = np.asarray(b["actions"], dtype=np.float32)
             if ep.episode_id not in cache:
                 cache[ep.episode_id] = encoder.encode_rgb(np.asarray(b["rgb"], dtype=np.uint8)).cpu()
@@ -325,7 +361,11 @@ def build_data(args, rel_dir: Path, encoder: DemoEncoder, data_dir: Path):
              len(train_e), len(val_e), len({m["garment_group"] for m in train_m}),
              len({m["garment_group"] for m in val_m}))
 
-    cache_path = data_dir / f"feats_{args.release}_{args.backbone}_{'pre' if not args.no_pretrained else 'rand'}.pt"
+    cache_hash = hashlib.sha256((rel_dir / "manifest.json").read_bytes())
+    for name, tensor in sorted(encoder.state_dict().items()):
+        cache_hash.update(name.encode())
+        cache_hash.update(tensor.detach().cpu().contiguous().numpy().tobytes())
+    cache_path = data_dir / f"feats_{args.release}_{args.backbone}_{cache_hash.hexdigest()[:20]}.pt"
     feats, acts = load_features(rel_dir, train_e + val_e, encoder, cache_path)
 
     def pool_of(eps: list[Ep]) -> dict[str, list[Ep]]:
@@ -405,14 +445,19 @@ def lr_at(step: int, total: int, warmup: int, base: float) -> float:
     return base * (0.02 + 0.98 * 0.5 * (1 + math.cos(math.pi * prog)))
 
 
-def save_ckpt(path: Path, head, opt, epoch: int, best: float, args, extra: dict | None = None) -> None:
-    torch.save({
+def save_ckpt(path: Path, head, opt, epoch: int, best: float, args, encoder_state: dict, release_sha: str,
+              extra: dict | None = None) -> None:
+    checkpoint = {
         "model": head.state_dict(), "optimizer": opt.state_dict(), "epoch": epoch, "best_val_l1": best,
         "model_cfg": {"feat_dim": 512, "d_model": args.d_model, "layers": args.layers, "heads": args.heads,
                       "horizon": ACTION_CHUNK, "demo_frames": DEMO_FRAMES, "use_demo": not args.no_demo},
         "encoder_cfg": {"backbone": args.backbone, "pretrained": not args.no_pretrained},
-        "release": args.release, "args": vars(args), **(extra or {}),
-    }, path)
+        "encoder_state": encoder_state,
+        "release": args.release, "release_manifest_sha256": release_sha, "args": vars(args), **(extra or {}),
+    }
+    temporary = path.with_suffix(path.suffix + ".part")
+    torch.save(checkpoint, temporary)
+    temporary.replace(path)
 
 
 def fmt_eta(sec: float) -> str:
@@ -424,6 +469,8 @@ def main(argv: list[str] | None = None) -> float:
     args = parse_args(argv)
     run_id = args.run_name or f"m1_{datetime.now(timezone.utc):%Y%m%d_%H%M%S}_s{args.seed}"
     run_dir = Path(args.out_dir) / run_id
+    if run_dir.exists() and not args.resume:
+        raise FileExistsError(f"Run directory already exists: {run_dir}; choose another --run-name")
     setup_logging(run_dir)
     data_dir = Path(args.data_dir)
     set_seed(args.seed)
@@ -432,22 +479,47 @@ def main(argv: list[str] | None = None) -> float:
     log.info("RUN    %s | device=%s | torch %s | out=%s", run_id, device, torch.__version__, run_dir)
     if device.type == "cuda":
         log.info("RUN    GPU: %s", torch.cuda.get_device_name(device))
-    sink = ResultsSink(not args.no_upload, args.results_prefix, run_id)
+    sink = ResultsSink(not args.no_upload, args.results_prefix, run_id, allow_existing=bool(args.resume))
+    if not sink.upload(run_dir / "config.json"):
+        raise RuntimeError("Azure results write check failed; verify access before training")
 
     # 1. stage ----------------------------------------------------------------------------
     rel_dir = data_dir / "releases" / args.release
     rel_dir = _verify_release(rel_dir) if args.skip_download else stage_release(args.release, data_dir,
                                                                                  args.workers)
+    release_sha = hashlib.sha256((rel_dir / "manifest.json").read_bytes()).hexdigest()
 
     # 2. data -----------------------------------------------------------------------------
-    encoder = DemoEncoder(args.backbone, pretrained=not args.no_pretrained).to(device)
+    ck = torch.load(args.resume, map_location="cpu", weights_only=False) if args.resume else None
+    if ck and (ck.get("release") != args.release or ck["encoder_cfg"] !=
+               {"backbone": args.backbone, "pretrained": not args.no_pretrained}):
+        raise ValueError("resume checkpoint release or encoder settings do not match this run")
+    if ck and ck.get("release_manifest_sha256") != release_sha:
+        raise ValueError("resume checkpoint was not created from this exact release manifest")
+    if ck:
+        for key in ("split_seed", "seed", "max_episodes", "batch_size", "d_model", "layers", "heads", "no_demo"):
+            if ck["args"].get(key) != getattr(args, key):
+                raise ValueError(f"resume checkpoint setting {key} does not match this run")
+    if ck and "encoder_state" not in ck and args.no_pretrained:
+        raise ValueError("cannot resume a random encoder checkpoint that did not save encoder weights")
+    if ck and ck["epoch"] + 1 >= args.epochs:
+        raise ValueError("--epochs must be greater than the completed checkpoint epoch")
+    if ck and not (run_dir / "best.pt").is_file():
+        previous_best = Path(args.resume).parent / "best.pt"
+        if not previous_best.is_file():
+            raise FileNotFoundError("resuming requires best.pt beside the resume checkpoint")
+        shutil.copyfile(previous_best, run_dir / "best.pt")
+    encoder = DemoEncoder(args.backbone, pretrained=not args.no_pretrained and not (ck and "encoder_state" in ck)).to(device)
+    if ck and "encoder_state" in ck:
+        encoder.load_state_dict(ck["encoder_state"])
+    encoder_state = {k: v.detach().cpu().clone() for k, v in encoder.state_dict().items()}
     train_ds, val_ds = build_data(args, rel_dir, encoder, data_dir)
     if len(train_ds) == 0 or len(val_ds) == 0:
         raise RuntimeError("empty train or val set; check release / --max-episodes")
     del encoder                                           # features are cached; free GPU memory
     if device.type == "cuda":
         torch.cuda.empty_cache()
-    train_dl = DataLoader(train_ds, batch_size=args.batch_size, shuffle=True, drop_last=True,
+    train_dl = DataLoader(train_ds, batch_size=args.batch_size, shuffle=True, drop_last=False,
                           num_workers=args.num_workers)
     val_dl = DataLoader(val_ds, batch_size=args.batch_size * 2, shuffle=False,
                         num_workers=args.num_workers)
@@ -460,8 +532,7 @@ def main(argv: list[str] | None = None) -> float:
     log.info("MODEL  ActionChunkHead %.2fM params | demo conditioning: %s", n_par / 1e6, not args.no_demo)
 
     start_epoch, best, bad = 0, float("inf"), 0
-    if args.resume:
-        ck = torch.load(args.resume, map_location=device)
+    if ck:
         head.load_state_dict(ck["model"])
         opt.load_state_dict(ck["optimizer"])
         start_epoch, best = ck["epoch"] + 1, ck["best_val_l1"]
@@ -486,12 +557,12 @@ def main(argv: list[str] | None = None) -> float:
             for g in opt.param_groups:
                 g["lr"] = lr
             loss = chunk_loss(forward(head, b), b["actions"], b["is_pad"])
+            if not torch.isfinite(loss):
+                raise FloatingPointError(f"loss became {float(loss)} at step {step}; lower --lr")
             opt.zero_grad(set_to_none=True)
             loss.backward()
             gn = torch.nn.utils.clip_grad_norm_(head.parameters(), args.grad_clip)
             opt.step()
-            if not torch.isfinite(loss):
-                raise FloatingPointError(f"loss became {float(loss)} at step {step}; lower --lr")
             run_loss += float(loss.detach())
             n_b += 1
             step += 1
@@ -517,19 +588,26 @@ def main(argv: list[str] | None = None) -> float:
                  epoch + 1, args.epochs, rec["train_l1"], ev["val_l1"], ev["val_pos_l1"], ev["val_rot_l1"],
                  ev["val_grip_l1"], src_str, best, "** NEW BEST **" if improved else f"(no gain {bad})")
 
-        save_ckpt(run_dir / "last.pt", head, opt, epoch, best, args)
+        save_ckpt(run_dir / "last.pt", head, opt, epoch, best, args, encoder_state, release_sha)
         if improved:
-            save_ckpt(run_dir / "best.pt", head, opt, epoch, best, args, {"val_metrics": ev})
+            save_ckpt(run_dir / "best.pt", head, opt, epoch, best, args, encoder_state, release_sha,
+                      {"val_metrics": ev})
             log.info("SAVE   best.pt (epoch %d, val L1 %.4f)", epoch + 1, best)
-            sink.upload(run_dir / "best.pt", metrics_path, run_dir / "train.log")
+        epoch_files = [run_dir / "last.pt", metrics_path, run_dir / "train.log"]
+        if improved:
+            epoch_files.append(run_dir / "best.pt")
+        if not sink.upload(*epoch_files):
+            log.warning("AZURE  epoch %d upload incomplete; will retry when the run finishes", epoch + 1)
         if args.patience and bad >= args.patience:
             log.info("STOP   early stopping: no val improvement for %d epochs", bad)
             break
 
     log.info("DONE   best val L1 %.4f (zero-action reference %.4f) in %s", best, base["val_zero_l1"],
              fmt_eta(time.time() - t_start))
-    sink.upload(run_dir / "best.pt", run_dir / "last.pt", metrics_path, run_dir / "train.log",
-                run_dir / "config.json")
+    uploaded = sink.upload(run_dir / "best.pt", run_dir / "last.pt", metrics_path, run_dir / "train.log",
+                           run_dir / "config.json")
+    if not uploaded:
+        raise RuntimeError(f"One or more Azure uploads failed; local outputs remain in {run_dir}")
     if sink.enabled:
         log.info("AZURE  uploaded run artefacts -> results-private/%s/%s/", args.results_prefix, run_id)
     return best

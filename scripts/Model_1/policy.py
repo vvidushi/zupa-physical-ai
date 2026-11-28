@@ -23,11 +23,15 @@ from Model_1.train import ACTION_DIM, ActionChunkHead, action_to_vec, vec_to_act
 
 def load_policy(ckpt_path: str, device: str = "cpu") -> "DemoConditionedACT":
     """Rebuild the zero-update policy from a `best.pt` written by `Model_1/run_m1.py`."""
-    ck = torch.load(ckpt_path, map_location=device)
+    ck = torch.load(ckpt_path, map_location=device, weights_only=False)
     head = ActionChunkHead(**ck["model_cfg"])
     head.load_state_dict(ck["model"])
     enc = ck["encoder_cfg"]
-    encoder = DemoEncoder(enc["backbone"], pretrained=enc["pretrained"])
+    if "encoder_state" not in ck and not enc["pretrained"]:
+        raise ValueError("checkpoint is missing its random encoder weights and cannot be restored")
+    encoder = DemoEncoder(enc["backbone"], pretrained=enc["pretrained"] and "encoder_state" not in ck)
+    if "encoder_state" in ck:
+        encoder.load_state_dict(ck["encoder_state"])
     return DemoConditionedACT(encoder.to(device), head.to(device))
 
 

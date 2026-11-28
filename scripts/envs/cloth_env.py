@@ -23,6 +23,8 @@ from __future__ import annotations
 from typing import Protocol
 
 import numpy as np
+from interfaces.constants import IMAGE_HW, MAX_D_POS
+from interfaces.schema import Action, Landmark, Level, Obs, Perturbation
 
 from envs.garments import (
     ClothMesh,
@@ -35,8 +37,6 @@ from envs.garments import (
 )
 from envs.grid_sim import GridClothSim
 from envs.render import REFERENCE_CAM, Camera, default_cameras, render, top_visibility
-from interfaces.constants import IMAGE_HW, MAX_D_POS
-from interfaces.schema import Action, Landmark, Level, Obs, Perturbation
 
 GRIPPER_HOME = np.array([[-0.15, 0.0, 0.12],    # left hand
                          [0.15, 0.0, 0.12]])    # right hand

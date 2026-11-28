@@ -32,7 +32,6 @@ from pathlib import Path
 
 import cv2
 import numpy as np
-
 from envs import make_env
 from envs.scripted import (
     FOLD_SCRIPTS,
@@ -41,11 +40,12 @@ from envs.scripted import (
     record_demo,
     template_from_demo,
 )
-from eval.harness import run_trial
-from eval.metrics import align_mask, aligned_landmark_error
 from interfaces.constants import SUCCESS_IOU_TAU, SUCCESS_LANDMARK_EPS
 from interfaces.loaders import REPO_ROOT, dev_procedures
 from interfaces.schema import Demo, Obs, Perturbation
+
+from eval.harness import run_trial
+from eval.metrics import align_mask, aligned_landmark_error
 
 LABELS_DIR = REPO_ROOT / "data" / "labels"
 MANIFEST_PATH = LABELS_DIR / "success_episodes.json"

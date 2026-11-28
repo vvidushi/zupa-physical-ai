@@ -62,19 +62,27 @@ make smoke      # Gate 1 — currently fails by design, see docs/WORKFLOW.md
 
 ## Train Model 1 on the GPU lab (one command)
 
-`scripts/Model_1/run_m1.py` stages `prod-v1` from Azure, trains, keeps the best checkpoint, and writes
-everything back to Azure `results-private/model_1/<run_id>/`.
+`scripts/Model_1/run_m1.py` downloads the development release from Azure, checks its manifest, catalogs,
+and episode bundles, trains, and uploads checkpoints and logs to `results-private/model_1/<run_id>/`.
+It does not download sealed evaluation data. The optional hand-annotation package is not needed by Model 1.
 
 ```bash
 pip install -e ".[models,warehouse]"
 cp scripts/warehouse_design/azure_warehouse/.env.example scripts/warehouse_design/azure_warehouse/.env
 # edit .env: AZURE_AUTH_MODE=sas (+ URL/token) or connection_string, or `az login` for Entra ID
-python scripts/Model_1/run_m1.py --release prod-v1 --epochs 60 --data-dir /scratch/$USER/zupa
+python scripts/Model_1/run_m1.py --release prod-v1 --epochs 60 --data-dir /scratch/$USER/zupa --device cuda
 ```
 
 Watch progress in the console, `runs/model_1/<run_id>/train.log`, or `metrics.jsonl` (one JSON line per
 epoch). Outputs: `best.pt` (lowest val L1), `last.pt` (resume with `--resume`), `config.json`.
-Useful flags: `--no-upload`, `--no-pretrained` (offline GPU node), `--no-demo` (ablation), `--device cuda:1`.
+Azure access needs read/list on `team-dev` and read/list/write on `results-private`. Install ImageNet
+ResNet-18 weights on the node or allow the first run to download them. `--no-pretrained` uses a randomly
+initialized encoder and is intended for offline testing; it is not equivalent to the pretrained experiment.
+Checkpoints contain the encoder weights, and cached features are tied to the encoder and release manifest.
+The process exits with an error if the final results upload fails; local files remain available for recovery.
+For resume, keep `last.pt` and `best.pt` together, pass `--resume /path/to/last.pt`, use the same model,
+split and batch settings, and set `--epochs` to the desired total number of epochs.
+Useful flags: `--no-upload`, `--no-pretrained`, `--no-demo` (ablation), `--device cuda:1`.
 Load a trained policy with `Model_1.policy.load_policy("best.pt")`.
 
 ## Layout

@@ -2,7 +2,7 @@
 
 - **Azure Storage Account**: `zupawarehouse01` (`team-dev` + `eval-private`, Prod-only; `1,907` blobs / `1,583.8 MB` total)
 - **Google Drive Mirror (Flat'n'Fold)**: `gdrive_zupa:flatnfold cloud warehouse/` (`prod_dev/` + `test_sealed/flatnfold/`)
-- **Per-Episode Modality**: Full-length `14-D` bimanual `(N+1 states, N actions)` + `16 × 224×224` RGB (`uint8`) + `16 × 224×224` Depth (`uint16` mm), loaded via `load_demo()`, `load_warehouse_dev_splits()`, and `load_dsl_pairs()` in `scripts/interfaces/loaders.py`
+- **Per-Episode Modality**: `14-D` bimanual `(N+1 states, N actions)` + `16 × 224×224` RGB (`uint8`) + `16 × 224×224` Depth (`uint16` mm), loaded via `load_demo()`, `load_warehouse_dev_splits()`, and `load_dsl_pairs()` in `scripts/interfaces/loaders.py`. Flat'n'Fold tracker trajectories are capped at 257 states and action deltas are clipped; separate versioned annotations contain full-rate fingertip estimates.
 
 ---
 
@@ -33,4 +33,4 @@
 ## Split & Resampling Policy
 - **90% Dev Pool (`team-dev/releases/prod-v1/`)**: `Train` (`1,318` eps) + `Val` (`197` eps) = `1,515` episodes (`1,427.33 MiB`, `1,531` blobs). At training time, `load_warehouse_dev_splits(..., seed=...)` in `scripts/interfaces/loaders.py` randomly re-samples `80% train / 10% val` by `garment_group` so validation can be refreshed after loss/hyperparameter tuning.
 - **10% Sealed Test (`eval-private/test_sealed/`)**: `188` episodes (`376` blobs, `.npz` + `.json`), never disclosed in `team-dev` or `manifest.json`, reserved strictly for inference-level robot evaluation.
-- **Unified Loader (`load_demo()`)**: `scripts/interfaces/loaders.py::load_demo()` reads directly from the staged `prod-v1` release and returns a `Demo` with `11` RGB-D `Obs` keyframes (`float32` depth in metres), full `14-D` `states`/`actions`, `fps`, and optional per-take `landmarks/<episode_id>.json` sidecars.
+- **Unified Loader (`load_demo()`)**: `scripts/interfaces/loaders.py::load_demo()` reads the staged `prod-v1` release and returns a `Demo` with `11` RGB-D `Obs` keyframes (`float32` depth in metres), stored `14-D` `states`/`actions`, `fps`, and optional per-take hand and landmark sidecars from a separately staged annotations package.

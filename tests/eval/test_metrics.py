@@ -12,8 +12,10 @@ def test_iou_identical():
 
 
 def test_iou_disjoint():
-    a = np.zeros((10, 10), dtype=np.uint8); a[0:3, 0:3] = 1
-    b = np.zeros((10, 10), dtype=np.uint8); b[7:10, 7:10] = 1
+    a = np.zeros((10, 10), dtype=np.uint8)
+    a[0:3, 0:3] = 1
+    b = np.zeros((10, 10), dtype=np.uint8)
+    b[7:10, 7:10] = 1
     assert mask_iou(a, b) == 0.0
 
 
@@ -25,7 +27,8 @@ def test_iou_empty_is_zero_not_nan():
 # --- pose-aligned rule (298-77 round 2) ---------------------------------------
 
 def test_align_mask_recovers_a_shift():
-    t = np.zeros((60, 80), dtype=np.uint8); t[10:30, 10:40] = 1
+    t = np.zeros((60, 80), dtype=np.uint8)
+    t[10:30, 10:40] = 1
     m = np.roll(np.roll(t, 15, axis=0), 20, axis=1)
     assert mask_iou(m, t) < 0.3
     iou, _ = align_mask(m, t)

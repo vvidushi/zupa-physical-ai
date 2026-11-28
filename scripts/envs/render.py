@@ -15,9 +15,8 @@ from functools import cached_property
 
 import cv2
 import numpy as np
-from scipy.spatial import cKDTree
-
 from interfaces.constants import CAMERA_IDS, IMAGE_HW
+from scipy.spatial import cKDTree
 
 REFERENCE_CAM = "cam_top"   # garment_mask and Landmark.uv are in this camera
 

@@ -2,6 +2,7 @@ from interfaces.schema import (
     Action,
     Demo,
     Episode,
+    HandTrack,
     Landmark,
     Level,
     Obs,
@@ -11,6 +12,6 @@ from interfaces.schema import (
 )
 
 __all__ = [
-    "Action", "Demo", "Episode", "Landmark", "Level", "Obs",
+    "Action", "Demo", "Episode", "HandTrack", "Landmark", "Level", "Obs",
     "Perturbation", "Step", "TrialRecord",
 ]

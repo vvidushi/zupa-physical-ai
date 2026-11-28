@@ -15,7 +15,6 @@ from dataclasses import dataclass
 
 import cv2
 import numpy as np
-
 from interfaces.constants import SUCCESS_IOU_TAU, SUCCESS_LANDMARK_EPS
 from interfaces.schema import Obs
 

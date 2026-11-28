@@ -3,7 +3,6 @@ import csv
 import json
 
 import pytest
-
 from eval.gate1 import _check_record, run_gate1, write_report
 from interfaces.loaders import HeldOutLeakError
 from interfaces.schema import TrialRecord

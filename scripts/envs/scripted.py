@@ -10,13 +10,13 @@ positions from ``Obs`` and dead-reckons both end-effector positions from
 from __future__ import annotations
 
 import numpy as np
-
-from envs.cloth_env import GRIPPER_HOME, ClothEnv, bimanual
 from eval.metrics import FoldTemplate
-from interfaces.constants import DEMO_FRAMES, MAX_D_POS
-from interfaces.schema import Action, Demo, Level, Obs
 from interfaces.base import ZeroUpdatePolicy
+from interfaces.constants import DEMO_FRAMES, MAX_D_POS
+from interfaces.schema import Action, Demo, HandTrack, Level, Obs
 from skills.primitives import clip_step
+
+from envs.cloth_env import GRIPPER_HOME, ClothEnv, bimanual, hands
 
 Point = tuple[str, ...]           # landmarks whose mean is the grasp / place point
 Move = tuple[Point, Point]        # (grasp, place) for one hand
@@ -165,21 +165,31 @@ def record_demo(env: ClothEnv, procedure_id: str, level: Level = "L0", seed: int
     """Run the scripted fold and keep ``DEMO_FRAMES`` evenly spaced frames as the Demo.
 
     The first frame is the start state and the last is the folded result, which
-    ``template_from_demo`` turns into the success target.
+    ``template_from_demo`` turns into the success target. ``Demo.hands`` keeps
+    both hands' paths at every step, not only at the kept frames.
     """
     obs = env.reset(procedure_id=procedure_id, level=level, seed=seed)
     policy = PickPlacePolicy()
     policy.reset(Demo(procedure_id=procedure_id, take=0, frames=[], source="softgym"))
     frames = [obs]
+    t, pos, rot, grip = [obs.t], [env.sim.grippers().copy()], [np.zeros((2, 3))], [np.zeros(2)]
     for _ in range(max_steps):
         action = policy.act(obs)
         if action is None:
             break
         obs = env.step(action)
         frames.append(obs)
+        _, d_rot, g = hands(action)
+        t.append(obs.t)
+        pos.append(env.sim.grippers().copy())
+        rot.append(rot[-1] + d_rot)     # a pinch point has no orientation: the commanded total
+        grip.append(g)
     idx = np.linspace(0, len(frames) - 1, DEMO_FRAMES).round().astype(int)
+    pos, rot, grip = np.stack(pos), np.stack(rot), np.stack(grip)
+    tracks = {name: HandTrack(t=np.array(t), pos=pos[:, i], rot=rot[:, i], gripper=grip[:, i])
+              for i, name in enumerate(("left", "right"))}
     return Demo(procedure_id=procedure_id, take=seed, frames=[frames[i] for i in idx],
-                source="softgym")
+                source="softgym", hands=tracks)
 
 
 def template_from_demo(demo: Demo) -> FoldTemplate:

@@ -1,7 +1,6 @@
 """Phase 1.3: the garment env honours the data contract and drives the harness."""
 import numpy as np
 import pytest
-
 from envs import GRIPPER_HOME, ClothEnv, bimanual, garment_for_procedure, hands
 from envs.scripted import FOLD_SCRIPTS, PickPlacePolicy, RandomPolicy
 from eval.harness import run_trial
@@ -120,7 +119,7 @@ def test_scripted_towel_fold_lands_both_corners():
     policy.reset(_demo("fold_towel_half"))
     while (action := policy.act(obs)) is not None:
         obs = env.step(action)
-    lm = {n: l.xyz for n, l in obs.landmarks.items()}
+    lm = {n: landmark.xyz for n, landmark in obs.landmarks.items()}
     assert np.linalg.norm(lm["corner_TL"] - lm["corner_BL"]) < 0.03
     assert np.linalg.norm(lm["corner_TR"] - lm["corner_BR"]) < 0.03
 
@@ -236,3 +235,61 @@ def test_a_target_with_every_landmark_hidden_is_judged_by_shape():
     assert not any(template.visible.values())           # two hands stack all four corners
     assert success(demo.frames[-1], template)            # the fold itself passes
     assert not success(demo.frames[0], template)         # the flat towel does not
+
+
+# --- Demo hand tracks (for trajectory-transfer models such as DITTO) ---------
+
+def test_demo_records_both_hands_at_every_step():
+    from envs import make_env
+    from envs.scripted import record_demo
+    from interfaces.constants import DEMO_FRAMES
+
+    env = make_env("grid")
+    demo = record_demo(env, "fold_towel_half", "L0", 0)
+    assert set(demo.hands) == {"left", "right"}
+    left, right = demo.hands["left"], demo.hands["right"]
+    assert len(left.t) == len(right.t) > DEMO_FRAMES          # every step, not just the frames
+    assert np.all(np.diff(left.t) > 0)
+    assert {round(f.t, 6) for f in demo.frames} <= {round(x, 6) for x in left.t}
+    for track in (left, right):                               # each hand grabbed and let go
+        assert track.gripper.max() >= 0.5 and track.gripper[-1] < 0.5
+        assert np.ptp(track.pos, axis=0).max() > 0.05         # and actually travelled
+
+
+def test_replaying_only_the_hand_tracks_reproduces_the_fold():
+    """What DITTO does: copy each hand's path and grip timing, ignoring the frames."""
+    from envs import make_env
+    from envs.scripted import record_demo, template_from_demo
+
+    class ReplayHands:
+        name = "replay_hands"
+
+        def reset(self, demo):
+            left, right = demo.hands["left"], demo.hands["right"]
+            self._pos = np.stack([left.pos, right.pos], axis=1)          # (T, 2, 3)
+            self._grip = np.stack([left.gripper, right.gripper], axis=1)  # (T, 2)
+            self._k = 0
+
+        def act(self, obs):
+            if self._k + 1 >= len(self._pos):
+                return None
+            k, self._k = self._k, self._k + 1
+            return bimanual(self._pos[k + 1] - self._pos[k], self._grip[k + 1])
+
+    env = make_env("grid")
+    for pid in ("fold_towel_half", "fold_tshirt_basic"):
+        demo = record_demo(env, pid, "L0", 0)
+        rec = run_trial(ReplayHands(), env, demo, pid, "L0", 0, template_from_demo(demo))
+        assert rec.success, (pid, rec.final_iou, rec.landmark_error)
+
+
+def test_hand_tracks_are_optional_and_checked():
+    from interfaces.schema import Demo, HandTrack
+
+    assert Demo(procedure_id="fold_towel_half", take=0, frames=[], source="vrfolding").hands is None
+    with pytest.raises(ValueError):
+        HandTrack(t=np.array([0.0, 0.1]), pos=np.zeros((3, 3)), rot=np.zeros((2, 3)),
+                  gripper=np.zeros(2))
+    with pytest.raises(ValueError):
+        HandTrack(t=np.array([0.1, 0.0]), pos=np.zeros((2, 3)), rot=np.zeros((2, 3)),
+                  gripper=np.zeros(2))

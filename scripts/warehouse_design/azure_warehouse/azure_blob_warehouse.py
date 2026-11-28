@@ -41,7 +41,7 @@ def sha256_file(path: Path) -> str:
     return h.hexdigest()
 
 
-def get_blob_service_client():
+def get_blob_service_client(**options):
     """Authenticate to Azure Blob Storage using Entra ID, Connection String, or SAS."""
     try:
         from azure.storage.blob import BlobServiceClient
@@ -57,14 +57,14 @@ def get_blob_service_client():
         conn_str = os.getenv("AZURE_STORAGE_CONNECTION_STRING")
         if not conn_str:
             raise ValueError("Set AZURE_STORAGE_CONNECTION_STRING in .env")
-        return BlobServiceClient.from_connection_string(conn_str)
+        return BlobServiceClient.from_connection_string(conn_str, **options)
 
     if auth_mode == "sas":
         account_url = os.getenv("AZURE_STORAGE_ACCOUNT_URL")
         sas_token = os.getenv("AZURE_STORAGE_SAS_TOKEN")
         if not account_url or not sas_token:
             raise ValueError("Set AZURE_STORAGE_ACCOUNT_URL and AZURE_STORAGE_SAS_TOKEN in .env")
-        return BlobServiceClient(account_url=account_url, credential=sas_token)
+        return BlobServiceClient(account_url=account_url, credential=sas_token, **options)
 
     # Default: Entra ID (az login / Managed Identity / Service Principal env vars)
     from azure.identity import DefaultAzureCredential
@@ -73,7 +73,7 @@ def get_blob_service_client():
     if not account_name:
         raise ValueError("Set AZURE_STORAGE_ACCOUNT_NAME in .env")
     account_url = f"https://{account_name}.blob.core.windows.net"
-    return BlobServiceClient(account_url=account_url, credential=DefaultAzureCredential())
+    return BlobServiceClient(account_url=account_url, credential=DefaultAzureCredential(), **options)
 
 
 def container_names() -> dict[str, str]:

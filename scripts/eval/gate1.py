@@ -30,12 +30,12 @@ from pathlib import Path
 
 import numpy as np
 import yaml
-
 from envs import make_env
 from envs.scripted import PickPlacePolicy, RandomPolicy, record_demo, template_from_demo
-from eval.harness import run_trial
 from interfaces.loaders import REPO_ROOT, HeldOutLeakError, dev_procedures, heldout_procedures
 from interfaces.schema import Obs, Perturbation, TrialRecord
+
+from eval.harness import run_trial
 
 EXPERIMENT_PATH = REPO_ROOT / "configs" / "experiment.yaml"
 DEMO_SEED_OFFSET = 1000

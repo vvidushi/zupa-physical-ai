@@ -16,7 +16,7 @@ import numpy as np
 import yaml
 
 from interfaces.constants import DEMO_FRAMES
-from interfaces.schema import Demo, Episode, Landmark, Obs
+from interfaces.schema import Demo, Episode, HandTrack, Landmark, Obs
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 SPLITS_PATH = REPO_ROOT / "configs" / "splits.yaml"
@@ -183,6 +183,7 @@ def load_demo(
     source: str | None = None,
     split: str | None = None,
     num_frames: int = DEMO_FRAMES,
+    annotations_dir: Path | str | None = None,
 ) -> Demo:
     """Load a single demonstration from a staged Azure Blob Gold release (`prod-v1`).
 
@@ -197,11 +198,15 @@ def load_demo(
             ``flatnfold`` -> ``folddemo60`` -> ``softgym``).
         split: Optional split filter (``"train"`` or ``"val"``). Never allows sealed test.
         num_frames: Number of ``Obs`` frames in ``Demo.frames`` (defaults to ``DEMO_FRAMES``).
+        annotations_dir: Optional external directory containing ``hands/`` and
+            ``landmarks/`` episode sidecars. Defaults to the release directory.
 
     Returns:
         A ``Demo`` populated with ``num_frames`` ``Obs`` keyframes (RGB + Depth in metres)
         plus full-length ``states``, ``actions``, ``fps``, ``episode_id``, and optional
-        ``landmarks`` (when present in the bundle or release ``landmarks/`` sidecar).
+        ``landmarks`` and ``hands`` when matching sidecars are present. Without
+        fingertip sidecars, ``hands`` is None: legacy tracker positions are not fingertips.
+        Flat'n'Fold hand and landmark sidecars use the raw tracker frame, not simulator z-up.
     """
     import pyarrow.parquet as pq
 
@@ -229,7 +234,7 @@ def load_demo(
         if source is not None and ep["source_name"] != source:
             continue
         mem = member_by_id.get(ep["episode_id"])
-        if split is not None and (mem is None or mem["split"] != split):
+        if mem is None or (split is not None and mem["split"] != split):
             continue
         matches.append(ep)
 
@@ -258,13 +263,34 @@ def load_demo(
 
     # Optional garment landmarks sidecar: `<rel_dir>/landmarks/<episode_id>.json`
     landmarks: dict[str, Landmark] = {}
-    lm_sidecar = rel_dir / "landmarks" / f"{rec['episode_id']}.json"
+    annotations_root = Path(annotations_dir) if annotations_dir is not None else rel_dir
+    if annotations_dir is not None and ((annotations_root / "manifest.json").exists()
+                                        or (annotations_root / "READY.json").exists()):
+        from warehouse_design.annotation_release import verify
+
+        verify(annotations_root, rel_dir)
+    lm_sidecar = annotations_root / "landmarks" / f"{rec['episode_id']}.json"
     if lm_sidecar.is_file():
         landmarks = _parse_landmarks_dict(json.loads(lm_sidecar.read_text()))
 
+    # Only expose actual fingertip tracks. Legacy warehouse states hold tracker
+    # positions or simulated displacements, neither of which is a HandTrack.
+    hands = None
+    hand_sidecar = annotations_root / "hands" / f"{rec['episode_id']}.npz"
+    if hand_sidecar.is_file():
+        with np.load(hand_sidecar, allow_pickle=False) as track:
+            hands = {
+                hand: HandTrack(t=track["t"].copy(), pos=track[f"{hand}_pos"].copy(),
+                                rot=track[f"{hand}_rot"].copy(),
+                                gripper=track[f"{hand}_gripper"].copy())
+                for hand in ("left", "right")
+            }
+
     fps = float(rec.get("fps") or 10.0)
-    n_states = int(len(states)) if states is not None else int(rec.get("n_frames") or num_frames)
+    n_states = len(states) if states is not None else int(rec.get("n_frames") or num_frames)
     duration_s = max(0.0, (n_states - 1) / max(fps, 1e-6))
+    if hands is not None:
+        duration_s = float(hands["left"].t[-1])
 
     # Build `num_frames` uniformly sampled Obs keyframes
     n_rgb = len(rgb_arr) if rgb_arr is not None and len(rgb_arr) > 0 else 0
@@ -313,6 +339,7 @@ def load_demo(
         frames=frames,
         source=rec["source_name"],
         garment_id=rec.get("garment_group"),
+        hands=hands,
         episode_id=rec["episode_id"],
         states=states,
         actions=actions,
