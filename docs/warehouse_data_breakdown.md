@@ -1,8 +1,8 @@
 # ZUPA Prod Warehouse Data Breakdown (`prod-v1`)
 
-- **Azure Storage Account**: `zupawarehouse01` (`team-dev` + `eval-private`, Prod-only)
+- **Azure Storage Account**: `zupawarehouse01` (`team-dev` + `eval-private`, Prod-only; `1,907` blobs / `1,583.8 MB` total)
 - **Google Drive Mirror (Flat'n'Fold)**: `gdrive_zupa:flatnfold cloud warehouse/` (`prod_dev/` + `test_sealed/flatnfold/`)
-- **Per-Episode Modality**: Full-length `14-D` bimanual `(N+1 states, N actions)` + `16 × 224×224` RGB (`uint8`) + `16 × 224×224` Depth (`uint16` mm)
+- **Per-Episode Modality**: `14-D` bimanual `(N+1 states, N actions)` + `16 × 224×224` RGB (`uint8`) + `16 × 224×224` Depth (`uint16` mm), loaded via `load_demo()`, `load_warehouse_dev_splits()`, and `load_dsl_pairs()` in `scripts/interfaces/loaders.py`. Flat'n'Fold tracker trajectories are capped at 257 states and action deltas are clipped; separate versioned annotations contain full-rate fingertip estimates.
 
 ---
 
@@ -11,10 +11,10 @@
 | Dataset | Raw Size (Original) | Prod Size (`Train + Val + Sealed Test`) | Episode Loss % | Byte Size Reduction | Reason for Loss / Size Difference |
 |---|---:|---:|---:|---:|---|
 | **Flat'n'Fold** *(7 Robot + 8 Human ZIPs)* | **`809.86 GiB`** (`869.58 GB`) | **`1,519.65 MiB`** (`1.48 GiB`) | **`0%`** (`643 / 643` eps kept) | **`99.82%`** (`~546×` smaller) | Zero episodes lost. Trimmed redundant `.mp4`/`.db3` ROS bags, side cameras, and `.pcd` point clouds (`1.79 GiB`); downsampled `1280×720` → `224×224` and `~600` frames → `16` RGB + `16` Depth keyframes + full `14-D` trajectories. |
-| **FoldDemo-60** *(Campus RGB-D + M3 DSL)* | **`~2–5 GiB`** | **`3.31 MiB`** | **`0%`** (`60 / 60` eps kept) | **`~99.9%`** | Zero episodes lost. Stored as `16` compressed `224×224` RGB+Depth keyframes + M3 DSL visual programs & skill steps instead of raw full-res video. |
-| **SoftGym** *(`14-D` bimanual sim)* | **`~1–2 GiB`** *(on-the-fly sim)* | **`55.63 MiB`** | **`0%`** (`1,000 / 1,000` eps kept) | **`~95–97%`** | Zero episodes lost. Simulator frames (`224×224` RGB+Depth) + `14-D` `(N+1 states, N actions)` compress tightly with `savez_compressed`. |
+| **FoldDemo-60** *(Campus RGB-D + M3 DSL)* | **`~2–5 GiB`** | **`3.34 MiB`** *(dev)* | **`0%`** (`60 / 60` eps kept) | **`~99.9%`** | Zero episodes lost. Stored as `16` compressed `224×224` RGB+Depth keyframes + M3 DSL visual programs & skill steps instead of raw full-res video. |
+| **SoftGym** *(2-hand `14-D` bimanual sim, `e8e725e`)* | **`~1–2 GiB`** *(on-the-fly sim)* | **`52.97 MiB`** *(dev)* | **`0%`** (`1,000 / 1,000` eps kept) | **`~95–97%`** | Zero episodes lost. Regenerated with the 2-hand simulator (`left [0:7]` + `right [7:14]`); `224×224` RGB+Depth + `14-D` `(N+1 states, N actions)` compressed with `savez_compressed`. |
 | **DITTO Rigid** *(Reference only)* | **`~3–5 GiB`** | **`2.0 KiB`** (`ditto_reference.parquet`) | **`100%` excluded from training** (`47 / 47` ref only) | **`99.99%`** | Rigid-body baseline (no cloth folding); excluded from `train/val/test` and kept strictly as `is_trainable=False` reference metadata. |
-| **Total (incl. Gold Parquets)** | **`~875–880 GB`** | **`1,578.85 MiB`** (`1.54 GiB`) | **`0%` trainable loss** | **`~99.82%`** | All `1,703` trainable episodes + `47` reference preserved; only redundant raw media/resolution trimmed. |
+| **Total (incl. Gold Parquets)** | **`~875–880 GB`** | **`1,583.8 MB`** (`1,427.33 MiB` dev + sealed) | **`0%` trainable loss** | **`~99.82%`** | All `1,703` trainable episodes + `47` reference preserved; unified `14-D` + `16` RGB-D contract across all models and baseline. |
 
 ---
 
@@ -31,5 +31,6 @@
 ---
 
 ## Split & Resampling Policy
-- **90% Dev Pool (`team-dev/releases/prod-v1/`)**: `Train` (`1,318` eps) + `Val` (`197` eps) = `1,515` episodes (`1,422.95 MiB`). At training time, `load_warehouse_dev_splits(..., resample_seed=...)` in `scripts/interfaces/loaders.py` randomly re-samples `80% train / 10% val` by `garment_group` so validation can be refreshed after loss/hyperparameter tuning.
-- **10% Sealed Test (`eval-private/test_sealed/`)**: `188` episodes (`155.90 MiB`), never disclosed in `team-dev` or `manifest.json`, reserved strictly for inference-level robot evaluation.
+- **90% Dev Pool (`team-dev/releases/prod-v1/`)**: `Train` (`1,318` eps) + `Val` (`197` eps) = `1,515` episodes (`1,427.33 MiB`, `1,531` blobs). At training time, `load_warehouse_dev_splits(..., seed=...)` in `scripts/interfaces/loaders.py` randomly re-samples `80% train / 10% val` by `garment_group` so validation can be refreshed after loss/hyperparameter tuning.
+- **10% Sealed Test (`eval-private/test_sealed/`)**: `188` episodes (`376` blobs, `.npz` + `.json`), never disclosed in `team-dev` or `manifest.json`, reserved strictly for inference-level robot evaluation.
+- **Unified Loader (`load_demo()`)**: `scripts/interfaces/loaders.py::load_demo()` reads the staged `prod-v1` release and returns a `Demo` with `11` RGB-D `Obs` keyframes (`float32` depth in metres), stored `14-D` `states`/`actions`, `fps`, and optional per-take hand and landmark sidecars from a separately staged annotations package.

@@ -34,8 +34,11 @@ def task(path: str) -> str:
 
 
 def agg(sel, kr, kt, how):
-    pool = lambda k: [x for r in sel for x in r[k]]
-    pair = lambda k: [float(np.mean(r[k])) for r in sel]
+    def pool(k):
+        return [x for r in sel for x in r[k]]
+
+    def pair(k):
+        return [float(np.mean(r[k])) for r in sel]
     if how == "pooled mean":
         return np.mean(pool(kr)), np.mean(pool(kt))
     if how == "pooled median":

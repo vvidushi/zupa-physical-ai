@@ -92,9 +92,14 @@ class Demo:
     procedure_id: str
     take: int
     frames: list[Obs]             # length == DEMO_FRAMES
-    source: str                   # "folddemo60" | "vrfolding" | "flatnfold"
+    source: str                   # "folddemo60" | "vrfolding" | "flatnfold" | "softgym"
     garment_id: str | None = None
     hands: dict[str, HandTrack] | None = None   # {"left", "right"}; None when not recorded
+    episode_id: str | None = None
+    states: np.ndarray | None = None    # (T, 15) full bimanual trajectory [L(7), R(7), t_norm]
+    actions: np.ndarray | None = None   # (T-1, 14) full bimanual actions [L(7), R(7)]
+    fps: float | None = None
+    landmarks: dict[str, Landmark] | None = None
 
 
 @dataclass

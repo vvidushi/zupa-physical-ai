@@ -119,7 +119,7 @@ def test_scripted_towel_fold_lands_both_corners():
     policy.reset(_demo("fold_towel_half"))
     while (action := policy.act(obs)) is not None:
         obs = env.step(action)
-    lm = {n: l.xyz for n, l in obs.landmarks.items()}
+    lm = {n: landmark.xyz for n, landmark in obs.landmarks.items()}
     assert np.linalg.norm(lm["corner_TL"] - lm["corner_BL"]) < 0.03
     assert np.linalg.norm(lm["corner_TR"] - lm["corner_BR"]) < 0.03
 
