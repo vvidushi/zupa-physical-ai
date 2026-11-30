@@ -1,8 +1,7 @@
 """Phase 1.3: the garment env honours the data contract and drives the harness."""
 import numpy as np
 import pytest
-
-from envs import GRIPPER_HOME, ClothEnv, garment_for_procedure
+from envs import GRIPPER_HOME, ClothEnv, bimanual, garment_for_procedure, hands
 from envs.scripted import FOLD_SCRIPTS, PickPlacePolicy, RandomPolicy
 from eval.harness import run_trial
 from eval.metrics import FoldTemplate
@@ -15,8 +14,22 @@ def _demo(pid):
     return Demo(procedure_id=pid, take=0, frames=[], source="softgym")
 
 
-def _hold(gripper=0.0, d_pos=(0, 0, 0)):
-    return Action(d_pos=np.asarray(d_pos, float), d_rot=np.zeros(3), gripper=gripper)
+def _hold(gripper=0.0, d_pos=(0, 0, 0), hand=0):
+    """Move one hand (0 = left, 1 = right); the other stays still and open."""
+    dp, g = np.zeros((2, 3)), np.zeros(2)
+    dp[hand], g[hand] = d_pos, gripper
+    return bimanual(dp, g)
+
+
+def _walk_to(env, targets, gripper):
+    """Drive both hands onto (2, 3) targets at the step limit."""
+    pos = env.sim.grippers()
+    while np.linalg.norm(targets - pos, axis=1).max() > 1e-6:
+        step = targets - pos
+        n = np.maximum(np.linalg.norm(step, axis=1, keepdims=True), 1e-12)
+        step = step * np.minimum(1.0, MAX_D_POS / n)
+        pos = pos + step
+        env.step(bimanual(step, gripper))
 
 
 def test_every_dev_procedure_has_a_garment_and_a_script():
@@ -59,12 +72,14 @@ def test_matched_trials_reproduce_the_scene():
     assert not np.array_equal(a.garment_mask, c.garment_mask)
 
 
-def test_step_clips_translation_and_keeps_the_gripper_in_place_when_idle():
+def test_step_clips_translation_and_keeps_the_idle_hand_in_place():
     env = ClothEnv()
     env.reset("fold_towel_half", "L0", 0)
-    assert np.allclose(env.sim.gripper(), GRIPPER_HOME)
-    obs = env.step(_hold(d_pos=(1.0, 0, 0)))
-    assert np.isclose(np.linalg.norm(env.sim.gripper() - GRIPPER_HOME), MAX_D_POS)
+    assert env.sim.grippers().shape == (2, 3)
+    assert np.allclose(env.sim.grippers(), GRIPPER_HOME)
+    obs = env.step(_hold(d_pos=(1.0, 0, 0), hand=0))
+    moved = np.linalg.norm(env.sim.grippers() - GRIPPER_HOME, axis=1)
+    assert np.isclose(moved[0], MAX_D_POS) and moved[1] == 0.0
     assert obs.t > 0
 
 
@@ -72,14 +87,9 @@ def test_grasp_lifts_the_corner_and_release_drops_it():
     env = ClothEnv()
     obs = env.reset("fold_towel_half", "L0", 0)
     corner = obs.landmarks["corner_TL"].xyz
-    pos = GRIPPER_HOME.copy()
-    while np.linalg.norm(corner - pos) > 1e-6:          # walk the gripper onto the corner
-        step = corner - pos
-        step = step * min(1.0, MAX_D_POS / np.linalg.norm(step))
-        pos = pos + step
-        env.step(_hold(0.0, step))
+    _walk_to(env, np.stack([corner, GRIPPER_HOME[1]]), [0.0, 0.0])   # left hand onto the corner
     env.step(_hold(1.0))
-    assert len(env.sim.held()) > 0
+    assert len(env.sim.held(0)) > 0 and len(env.sim.held(1)) == 0
     for _ in range(3):
         obs = env.step(_hold(1.0, (0, 0, MAX_D_POS)))
     assert obs.landmarks["corner_TL"].xyz[2] > 0.1
@@ -87,6 +97,31 @@ def test_grasp_lifts_the_corner_and_release_drops_it():
     for _ in range(10):
         obs = env.step(_hold(0.0))
     assert obs.landmarks["corner_TL"].xyz[2] < 0.02
+
+
+def test_two_hands_lift_both_top_corners_together():
+    env = ClothEnv()
+    obs = env.reset("fold_towel_half", "L0", 0)
+    corners = np.stack([obs.landmarks["corner_TL"].xyz, obs.landmarks["corner_TR"].xyz])
+    _walk_to(env, corners, [0.0, 0.0])
+    env.step(bimanual(np.zeros((2, 3)), np.ones(2)))
+    assert len(env.sim.held(0)) > 0 and len(env.sim.held(1)) > 0
+    assert not set(env.sim.held(0)) & set(env.sim.held(1))
+    _walk_to(env, corners + [0, 0, 0.15], [1.0, 1.0])
+    obs = env.step(bimanual(np.zeros((2, 3)), np.ones(2)))
+    assert obs.landmarks["corner_TL"].xyz[2] > 0.1 and obs.landmarks["corner_TR"].xyz[2] > 0.1
+
+
+def test_scripted_towel_fold_lands_both_corners():
+    env = ClothEnv()
+    obs = env.reset("fold_towel_half", "L0", 0)
+    policy = PickPlacePolicy()
+    policy.reset(_demo("fold_towel_half"))
+    while (action := policy.act(obs)) is not None:
+        obs = env.step(action)
+    lm = {n: landmark.xyz for n, landmark in obs.landmarks.items()}
+    assert np.linalg.norm(lm["corner_TL"] - lm["corner_BL"]) < 0.03
+    assert np.linalg.norm(lm["corner_TR"] - lm["corner_BR"]) < 0.03
 
 
 def test_scripted_towel_fold_halves_the_footprint_and_hides_a_layer():
@@ -145,8 +180,11 @@ def test_make_env_is_the_single_entry_point():
 
 @pytest.mark.parametrize("bad", [
     Action(d_pos=np.zeros(2), d_rot=np.zeros(3), gripper=0.0),
+    Action(d_pos=np.zeros(3), d_rot=np.zeros(3), gripper=0.0, right_d_pos=np.zeros(2)),
     Action(d_pos=np.array([np.nan, 0, 0]), d_rot=np.zeros(3), gripper=0.0),
+    Action(d_pos=np.zeros(3), d_rot=np.zeros(3), gripper=0.0, right_d_pos=np.array([0, np.inf, 0])),
     Action(d_pos=np.zeros(3), d_rot=np.zeros(3), gripper=1.5),
+    Action(d_pos=np.zeros(3), d_rot=np.zeros(3), gripper=0.0, right_gripper=-0.5),
 ])
 def test_step_rejects_malformed_actions(bad):
     env = ClothEnv()
@@ -154,7 +192,25 @@ def test_step_rejects_malformed_actions(bad):
     with pytest.raises(ValueError):
         env.step(bad)
     with pytest.raises(TypeError):
-        env.step((np.zeros(3), np.zeros(3), 0.0))
+        env.step((np.zeros((2, 3)), np.zeros((2, 3)), np.zeros(2)))
+
+
+def test_bimanual_and_hands_round_trip_left_then_right():
+    d_pos = np.array([[1, 2, 3], [7, 8, 9]], float)
+    d_rot = np.array([[4, 5, 6], [10, 11, 12]], float)
+    a = bimanual(d_pos, [0.0, 1.0], d_rot)
+    assert list(a.d_pos) == [1, 2, 3] and list(a.right_d_pos) == [7, 8, 9]
+    assert a.gripper == 0.0 and a.right_gripper == 1.0
+    p, r, g = hands(a)
+    assert np.array_equal(p, d_pos) and np.array_equal(r, d_rot) and list(g) == [0.0, 1.0]
+
+
+def test_a_one_hand_action_leaves_the_right_hand_idle():
+    env = ClothEnv()
+    env.reset("fold_towel_half", "L0", 0)
+    env.step(Action(d_pos=np.array([1.0, 0, 0]), d_rot=np.zeros(3), gripper=0.0))
+    moved = np.linalg.norm(env.sim.grippers() - GRIPPER_HOME, axis=1)
+    assert np.isclose(moved[0], MAX_D_POS) and moved[1] == 0.0
 
 
 def test_scripted_replay_of_a_recorded_demo_succeeds_through_the_harness():
@@ -168,3 +224,72 @@ def test_scripted_replay_of_a_recorded_demo_succeeds_through_the_harness():
     assert rec.final_iou == pytest.approx(1.0)
     assert rec.landmark_error == pytest.approx(0.0, abs=1e-6)
     assert rec.success
+
+
+def test_a_target_with_every_landmark_hidden_is_judged_by_shape():
+    from envs.scripted import record_demo, template_from_demo
+    from eval.metrics import success
+    pid = "fold_towel_quarters"
+    demo = record_demo(ClothEnv(), pid, "L0", seed=0)
+    template = template_from_demo(demo)
+    assert not any(template.visible.values())           # two hands stack all four corners
+    assert success(demo.frames[-1], template)            # the fold itself passes
+    assert not success(demo.frames[0], template)         # the flat towel does not
+
+
+# --- Demo hand tracks (for trajectory-transfer models such as DITTO) ---------
+
+def test_demo_records_both_hands_at_every_step():
+    from envs import make_env
+    from envs.scripted import record_demo
+    from interfaces.constants import DEMO_FRAMES
+
+    env = make_env("grid")
+    demo = record_demo(env, "fold_towel_half", "L0", 0)
+    assert set(demo.hands) == {"left", "right"}
+    left, right = demo.hands["left"], demo.hands["right"]
+    assert len(left.t) == len(right.t) > DEMO_FRAMES          # every step, not just the frames
+    assert np.all(np.diff(left.t) > 0)
+    assert {round(f.t, 6) for f in demo.frames} <= {round(x, 6) for x in left.t}
+    for track in (left, right):                               # each hand grabbed and let go
+        assert track.gripper.max() >= 0.5 and track.gripper[-1] < 0.5
+        assert np.ptp(track.pos, axis=0).max() > 0.05         # and actually travelled
+
+
+def test_replaying_only_the_hand_tracks_reproduces_the_fold():
+    """What DITTO does: copy each hand's path and grip timing, ignoring the frames."""
+    from envs import make_env
+    from envs.scripted import record_demo, template_from_demo
+
+    class ReplayHands:
+        name = "replay_hands"
+
+        def reset(self, demo):
+            left, right = demo.hands["left"], demo.hands["right"]
+            self._pos = np.stack([left.pos, right.pos], axis=1)          # (T, 2, 3)
+            self._grip = np.stack([left.gripper, right.gripper], axis=1)  # (T, 2)
+            self._k = 0
+
+        def act(self, obs):
+            if self._k + 1 >= len(self._pos):
+                return None
+            k, self._k = self._k, self._k + 1
+            return bimanual(self._pos[k + 1] - self._pos[k], self._grip[k + 1])
+
+    env = make_env("grid")
+    for pid in ("fold_towel_half", "fold_tshirt_basic"):
+        demo = record_demo(env, pid, "L0", 0)
+        rec = run_trial(ReplayHands(), env, demo, pid, "L0", 0, template_from_demo(demo))
+        assert rec.success, (pid, rec.final_iou, rec.landmark_error)
+
+
+def test_hand_tracks_are_optional_and_checked():
+    from interfaces.schema import Demo, HandTrack
+
+    assert Demo(procedure_id="fold_towel_half", take=0, frames=[], source="vrfolding").hands is None
+    with pytest.raises(ValueError):
+        HandTrack(t=np.array([0.0, 0.1]), pos=np.zeros((3, 3)), rot=np.zeros((2, 3)),
+                  gripper=np.zeros(2))
+    with pytest.raises(ValueError):
+        HandTrack(t=np.array([0.1, 0.0]), pos=np.zeros((2, 3)), rot=np.zeros((2, 3)),
+                  gripper=np.zeros(2))

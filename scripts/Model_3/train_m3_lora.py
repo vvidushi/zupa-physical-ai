@@ -28,7 +28,7 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO_ROOT))
 
-from Model_3.vlm_dataset import build_examples, write_sft_jsonl
+from Model_3.vlm_dataset import build_examples, write_sft_jsonl  # noqa: E402
 
 SFT_OUT = REPO_ROOT / "data" / "processed" / "dsl" / "m3_sft.jsonl"
 ADAPTER_OUT = REPO_ROOT / "checkpoints" / "m3_lora"

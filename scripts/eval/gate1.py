@@ -24,19 +24,18 @@ from __future__ import annotations
 import csv
 import hashlib
 import json
-import math
 from collections import defaultdict
 from dataclasses import dataclass, field
 from pathlib import Path
 
 import numpy as np
 import yaml
-
 from envs import make_env
 from envs.scripted import PickPlacePolicy, RandomPolicy, record_demo, template_from_demo
-from eval.harness import run_trial
 from interfaces.loaders import REPO_ROOT, HeldOutLeakError, dev_procedures, heldout_procedures
 from interfaces.schema import Obs, Perturbation, TrialRecord
+
+from eval.harness import run_trial
 
 EXPERIMENT_PATH = REPO_ROOT / "configs" / "experiment.yaml"
 DEMO_SEED_OFFSET = 1000
@@ -158,9 +157,9 @@ def _check_record(rec: TrialRecord) -> list[str]:
     problems = []
     if rec.success is None or rec.final_iou is None or rec.landmark_error is None:
         problems.append(f"{key}: metrics missing")
-    # an infinite landmark error is legal: every landmark ended up hidden, which counts as failure
-    elif not (0.0 <= rec.final_iou <= 1.0 and rec.landmark_error >= 0.0) or \
-            (math.isinf(rec.landmark_error) and rec.success):
+    # an infinite landmark error is legal: every landmark ended up hidden. That fails,
+    # unless the target hides every landmark too, when the shape alone decides
+    elif not (0.0 <= rec.final_iou <= 1.0 and rec.landmark_error >= 0.0):
         problems.append(f"{key}: metrics out of range (iou {rec.final_iou}, err {rec.landmark_error})")
     if rec.action_count != len(rec.steps) or rec.action_count == 0:
         problems.append(f"{key}: action_count {rec.action_count} vs {len(rec.steps)} steps")

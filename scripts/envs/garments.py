@@ -15,7 +15,6 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 
 import numpy as np
-
 from interfaces.constants import LANDMARK_NAMES
 from interfaces.schema import Level
 

@@ -16,7 +16,7 @@
 
 ### 1.1 Complete-Data Cleaning & Trainable-Only `prod/` Counts
 
-`prod/` training feeds (`train/` and `val/`) retain **100% trainable data only**. Any take that fails QC (NaN, `> 0.05 m/step`, `> 0.15 rad/step`, missing depth/frames) is quarantined in `staging/ingest_event.parquet`, and non-trainable rigid objects (**DITTO Rigid**, 47 episodes with no folding actions) are excluded from `prod/` training splits (kept only in `reference/` if needed for perception sanity-checks).
+The intended QC policy calls for quarantining takes with invalid data or steps beyond the action limits. **The current `prod-v1` builder does not implement that policy:** it clips Flat'n'Fold per-axis action deltas to 0.05 m and 0.15 rad, and excludes records whose parser returns None. Its absolute tracker states remain unclipped but are sampled to at most 257 states. The team must agree on a revised QC policy before changing a release. DITTO should use separately preserved full-rate fingertip tracks, not reconstruct the path from clipped action deltas. DITTO Rigid remains reference-only.
 
 | Source | Complete Raw | Removed (Bad QC / Non-Trainable) | Clean Usable | **Prod Dev (`80% train + 10% val`)** | **Test Sealed (`10%`, undisclosed)** |
 |---|---:|---:|---:|---:|---:|
@@ -94,22 +94,68 @@ Every existing CSV in the raw/interim/manifest stage is modeled as its own sourc
 
 ---
 
-## 5. Quickstart: Local / Google Drive → Azure Production
+## 5. Quickstart: OneDrive / Sim → Azure Production (`prod-v1`)
 
 ```bash
-# 1. Build, verify & upload Stage + Gold (Prod) to Google Drive (single notebook)
-jupyter nbconvert --to notebook --execute --inplace \
-  scripts/warehouse_design/local_sample/warehouse_stage_and_gold.ipynb
-
-# 2. Analyse & SHA-256 verify Stage + Gold from Google Drive
-jupyter nbconvert --to notebook --execute --inplace \
-  scripts/warehouse_design/local_sample/analyse_stage_and_prod_from_drive.ipynb
-
-# 3. Configure & publish to Azure Blob
+# 1. Configure Azure Blob credentials
 pip install -r scripts/warehouse_design/azure_warehouse/requirements.txt
 cp scripts/warehouse_design/azure_warehouse/.env.example scripts/warehouse_design/azure_warehouse/.env
-python scripts/warehouse_design/azure_warehouse/azure_blob_warehouse.py bootstrap
-python scripts/warehouse_design/azure_warehouse/azure_blob_warehouse.py publish \
-  --local-root scripts/warehouse_design/local_sample/warehouse_root --release dev-v1
-python scripts/warehouse_design/azure_warehouse/azure_blob_warehouse.py verify --release dev-v1
+
+# 2. Stream Flat'n'Fold + generate FoldDemo-60 & 2-hand SoftGym -> assemble prod-v1 -> publish & verify
+PYTHONPATH=scripts python scripts/warehouse_design/azure_warehouse/build_prod_from_raw.py \
+  --stage all --out-root /tmp/zupa_prod_rgbd16 --release prod-v1 --softgym-episodes 1000 --rgb-frames 16 --verify
+
+# 3. Stage prod-v1 locally for training / evaluation and load via interfaces.loaders
+PYTHONPATH=scripts python scripts/warehouse_design/azure_warehouse/azure_blob_warehouse.py \
+  stage-local --release prod-v1 --dest data/warehouse
 ```
+
+In Python, all models and the baseline read from the staged release through `scripts/interfaces/loaders.py`:
+- `load_demo(procedure_id, take=0)` → `Demo` (`11` RGB-D `Obs` keyframes, `14-D` `states`/`actions`, `fps`, `landmarks`)
+
+### Human hand tracks and landmarks
+
+Existing `prod-v1` human states are back-of-hand tracker poses, sampled to at most 257 points; they are not fingertip positions. The release does not contain full-rate fingertip tracks. `load_demo()` only fills `Demo.hands` when episode sidecars containing real fingertip tracks are available; it never labels tracker poses or simulator displacements as fingertips.
+
+Prepare a separate annotation directory from the dev release catalog and Sujith's landmarks (unusable and unmatched takes are reported):
+
+```bash
+PYTHONPATH=scripts python -m warehouse_design.prepare_demo_annotations \
+  --release data/warehouse/releases/prod-v1 --output data/warehouse-annotations \
+  --landmarks /path/to/landmarks.json
+```
+
+To also prepare full-rate tracks, supply `--raw-dir /path/to/human_sstshirt --grasp-csv /path/to/combined_all_gripper_changes.csv`. The raw directory must contain `<take>/bag/tracker_total_zed_modified.csv`. The converter uses the existing Flat'n'Fold tracker-local grasp offsets and preserves recorded timestamps and gripper samples. It only creates sidecars for train/val episode IDs, refuses to write inside the release, and does not overwrite sidecars. Obtain and validate the raw inputs before use.
+
+Alternatively, stream the dev-only tracker CSVs and calibration directly from the project's OneDrive source:
+
+```bash
+PYTHONPATH=scripts python -m warehouse_design.fetch_demo_tracks \
+  --release data/warehouse/releases/prod-v1 --output data/warehouse-annotations
+```
+
+The upstream `Grasping_Point/grasp_point.zip` includes point clouds for several short-sleeved shirt colors, but the release itself does not include those scans. Per-take flat-scan coverage still needs validation. Landmark sidecars describe the annotated scan and its visibility; the same landmarks are currently attached to each demo observation rather than tracked over time.
+
+Pass `annotations_dir="data/warehouse-annotations"` to `load_demo`. Hand and landmark coordinates remain in the Flat'n'Fold raw tracker frame (approximately y-up, table near y = -1.27 m), not simulator z-up. Rotation is axis-angle in the raw frame; time is seconds from the first tracker sample. Offset-derived fingertips are estimates. Frame timestamps are estimated uniformly over the track duration; original RGB-D timestamps are not stored and exact synchronization is not guaranteed. Simulator and other sources are not assumed to have valid fingertip sidecars.
+
+For staging, install `pip install -e '.[warehouse]'`, copy `scripts/warehouse_design/azure_warehouse/.env.example` to `.env`, and configure Entra ID (`az login`) with blob read/list access to `team-dev`, or a suitably scoped read/list SAS. Never share an account key or commit credentials. `stage-local` downloads both the release prefix and `curated/`, then checks the manifest hash; it does not download `eval-private`.
+
+Annotations are a separate versioned package, bound to the release's manifest and development catalog. Package and inspect the upload plan locally:
+
+```bash
+PYTHONPATH=scripts python -m warehouse_design.annotation_release package \
+  --release data/warehouse/releases/prod-v1 --annotations data/warehouse-annotations --version human-hands-v1
+PYTHONPATH=scripts python -m warehouse_design.annotation_release publish \
+  --release data/warehouse/releases/prod-v1 --annotations data/warehouse-annotations --dry-run
+```
+
+When publication is authorized, omit `--dry-run`. The publisher refuses an existing version, verifies uploaded checksums, and writes `READY.json` last. A failed partial upload requires a new version or an administrator's cleanup; do not overwrite it. A teammate with read/list access stages the release and then explicitly stages the annotations:
+
+```bash
+PYTHONPATH=scripts python -m warehouse_design.annotation_release stage \
+  --release data/warehouse/releases/prod-v1 --annotations data/warehouse-annotations --version human-hands-v1
+```
+
+Staging verifies the manifest, each file, and the matching release. `load_demo` also verifies a packaged annotation directory. The package is stored under `team-dev/annotations/prod-v1/human-hands-v1/`; it does not modify the existing release or access the sealed container.
+- `load_warehouse_dev_splits(prod_dir, seed=...)` → `80% train / 10% val` grouped by `garment_group`
+- `load_dsl_pairs(split, prod_dir=...)` → Model 3 `(bundle_key, dsl_program)` pairs
