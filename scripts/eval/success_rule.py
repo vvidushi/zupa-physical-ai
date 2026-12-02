@@ -18,6 +18,18 @@ by score, so the selection doesn't lean on the rule under test. Expert targets
 whose fold area is off by more than TARGET_TOL from the procedure's nominal
 fold are left out: a malformed target can't test the rule.
 
+Round 2 reached 68%, every miss a fold the rule failed and the labeller
+passed, some of them unfinished. Round 3 (298-110) repeats round 2's selection
+on the two-hand simulator and fresh scenes (R3_SEEDS), with a written guideline
+on the page, and checks the rule the harness actually scores with
+(metrics.success, which judges shape alone when the target hides every
+landmark), reporting the aligned rule alongside.
+
+Round 3 labelling is deferred to 298B. A first pass did not follow the
+guideline (unfolded results marked success), so no round-3 labels are
+committed; the manifest is, so the same 30 episodes can be labelled later.
+Fix first: the two-hand long-sleeve expert fold leaves a crumpled target.
+
 Targets are built as in Gate 1: the expert's fold of the same scene. The
 episode manifest and the labels live in data/labels/ and are committed, so the
 agreement number can be re-checked without re-labelling.
@@ -52,9 +64,12 @@ MANIFEST_PATH = LABELS_DIR / "success_episodes.json"
 LABELS_PATH = LABELS_DIR / "success_labels.json"
 MANIFEST_R2_PATH = LABELS_DIR / "success_episodes_r2.json"
 LABELS_R2_PATH = LABELS_DIR / "success_labels_r2.json"
+MANIFEST_R3_PATH = LABELS_DIR / "success_episodes_r3.json"
+LABELS_R3_PATH = LABELS_DIR / "success_labels_r3.json"
 V2_TAU, V2_EPS = 0.82, 0.05       # fixed from round 1 (90% region: tau 0.80-0.85, eps 4-8 cm) before round 2
 TARGET_TOL = 0.15
 R2_SEEDS = (10, 11)
+R3_SEEDS = (12, 13)
 R2_QUOTA = {"clean": 5, "sloppy": 9, "partial": 6, "perturbed": 8, "random": 2}
 RULES = {"absolute": ("final_iou", "landmark_err_m"), "aligned": ("aligned_iou", "aligned_err_m")}
 N_EPISODES = 30
@@ -135,6 +150,7 @@ def run_spec(env, spec: EpisodeSpec) -> dict:
         "rule_success": bool(rec.success),
         "aligned_iou": round(a_iou, 4), "aligned_err_m": round(a_err, 4) if math.isfinite(a_err) else None,
         "target_area_ratio": round(float(target.mask.sum() / start), 4) if start else None,
+        "target_all_hidden": not any(target.visible.values()),
         "images": {"start": _top(rec.steps[0].obs if rec.steps else final),
                    "final": _top(final), "target": _top(target_demo.frames[-1])},
     }
@@ -212,8 +228,8 @@ def rescore(manifest: list[dict], log=print) -> list[dict]:
     return out
 
 
-def round2_specs(procedures: list[str] | None = None) -> list[EpisodeSpec]:
-    return candidate_specs(procedures, levels=("L0", "L1", "L2", "L3"), seeds=R2_SEEDS)
+def round2_specs(procedures: list[str] | None = None, seeds=R2_SEEDS) -> list[EpisodeSpec]:
+    return candidate_specs(procedures, levels=("L0", "L1", "L2", "L3"), seeds=seeds)
 
 
 def target_ok(ep: dict, nominal: dict[str, float]) -> bool:
@@ -242,13 +258,14 @@ def select_by_variant(pool: list[dict], quota: dict[str, int] = R2_QUOTA, seed: 
     return [dict(chosen[i], id=f"R{j + 1:02d}") for j, i in enumerate(order)]
 
 
-def make_round2(out_dir: Path, procedures: list[str] | None = None, log=print) -> Path:
+def make_round2(out_dir: Path, procedures: list[str] | None = None, log=print, rnd: int = 2) -> Path:
+    """Rounds 2 and 3: the same selection, on round-specific scenes, files and page."""
     env = make_env("grid")
     nominal = {}
     for pid in procedures or dev_procedures():
         d = record_demo(env, pid, "L0", 0)
         nominal[pid] = float(d.frames[-1].garment_mask.sum() / d.frames[0].garment_mask.sum())
-    specs = round2_specs(procedures)
+    specs = round2_specs(procedures, seeds=R3_SEEDS if rnd == 3 else R2_SEEDS)
     pool = []
     for k, spec in enumerate(specs, 1):
         ep = run_spec(env, spec)
@@ -258,14 +275,19 @@ def make_round2(out_dir: Path, procedures: list[str] | None = None, log=print) -
             + ("" if pool and pool[-1] is ep else "  (target malformed, left out)"))
     env.close()
     chosen = select_by_variant(pool)
+    if rnd == 3:
+        chosen = [dict(ep, id="T3" + ep["id"][1:]) for ep in chosen]
     LABELS_DIR.mkdir(parents=True, exist_ok=True)
-    MANIFEST_R2_PATH.write_text(json.dumps(
+    (MANIFEST_R3_PATH if rnd == 3 else MANIFEST_R2_PATH).write_text(json.dumps(
         [{k: v for k, v in ep.items() if k != "images"} for ep in chosen], indent=1) + "\n")
     out_dir.mkdir(parents=True, exist_ok=True)
-    page = out_dir / "label_episodes_round2.html"
-    page.write_text(_label_page(chosen).replace("zupa-298-77-labels", "zupa-298-77-labels-r2")
-                    .replace("298-77: label each result.", "298-77 round 2: label each result.")
-                    .replace("success_labels.json", "success_labels_r2.json"))
+    page = out_dir / f"label_episodes_round{rnd}.html"
+    html = (_label_page(chosen).replace("zupa-298-77-labels", f"zupa-298-77-labels-r{rnd}")
+            .replace("298-77: label each result.", f"298-77 round {rnd}: label each result.")
+            .replace("success_labels.json", f"success_labels_r{rnd}.json"))
+    if rnd == 3:
+        html = html.replace(_QUESTION, _GUIDELINE)
+    page.write_text(html)
     return page
 
 
@@ -301,14 +323,26 @@ def _label_page(episodes: list[dict]) -> str:
         im = _crop(ep["images"])
         cards.append(
             f'<section class="ep" data-id="{ep["id"]}"><h2>{ep["id"]}</h2><div class="imgs">'
-            f'<figure><img src="{_jpeg(im["start"])}"><figcaption>Start</figcaption></figure>'
-            f'<figure><img src="{_jpeg(im["target"])}"><figcaption>Target (expert fold)</figcaption></figure>'
-            f'<figure><img src="{_jpeg(im["final"])}"><figcaption>Result</figcaption></figure>'
+            f'<figure><img src="{_jpeg(im["start"])}"><figcaption>1. Start</figcaption></figure>'
+            f'<figure><img src="{_jpeg(im["target"])}"><figcaption>2. Target: what it should look like</figcaption></figure>'
+            f'<figure><img src="{_jpeg(im["final"])}"><figcaption><b>3. Result: judge this one</b></figcaption></figure>'
             '</div><div class="btns"><button data-v="success">Success</button>'
             '<button data-v="fail">Fail</button><button data-v="unsure">Unsure</button>'
             '<input placeholder="note (optional)"></div></section>')
     return _PAGE.replace("{{CARDS}}", "\n".join(cards)).replace("{{N}}", str(len(episodes)))
 
+
+_QUESTION = """Question for every episode: <i>would you accept the Result as
+the same fold as the Target?</i> Judge the fold, not the exact position on the table. Use Unsure only if you
+genuinely can't tell. Scores are hidden on purpose."""
+
+# Round 3: round 2's misses were all lenient labels, some on unfinished folds.
+_GUIDELINE = """Question for every episode: <i>would you accept the Result as
+the same fold as the Target?</i> <b>Success</b> only if every fold in the Target is done and its edges line up
+about as well as a person would accept (a couple of cm off is fine). <b>Fail</b> if any fold is missing or
+half-done, a flap is flipped back, or the cloth is bunched or twisted so the shape differs. Ignore where the
+cloth sits on the table and small rotations. Use Unsure only if you genuinely can't tell. Scores are hidden
+on purpose."""
 
 _PAGE = """<!doctype html>
 <html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -409,6 +443,8 @@ def check(manifest: list[dict], labels: dict, tau: float = SUCCESS_IOU_TAU,
 
 def rule_says(r: dict, tau: float, eps: float, rule: str = "absolute") -> bool:
     iou_key, err_key = RULES[rule]
+    if rule == "absolute" and r.get("target_all_hidden"):
+        return r[iou_key] >= tau            # as metrics.success: shape alone
     err = math.inf if r[err_key] is None else r[err_key]
     return r[iou_key] >= tau and err <= eps
 

@@ -1,6 +1,5 @@
 """298-77 tooling: episode variety, blind selection, and the agreement check."""
 import pytest
-
 from envs import make_env
 from eval.success_rule import (
     EpisodeSpec,
@@ -8,6 +7,7 @@ from eval.success_rule import (
     candidate_specs,
     check,
     labelled_rows,
+    rule_says,
     run_spec,
     select,
     write_check_report,
@@ -88,3 +88,16 @@ def test_aligned_rule_agreement():
          dict(_ep(2, 0.5, None), aligned_iou=0.4, aligned_err_m=0.2)]
     res = check(m, {"E01": {"label": "success"}, "E02": {"label": "fail"}}, 0.82, 0.05, rule="aligned")
     assert res["passes"] and res["rule"] == "aligned"
+
+
+def test_rule_judges_shape_alone_when_the_target_hides_every_landmark():
+    # As metrics.success: a two-hand quarter fold stacks all four corners.
+    hidden = dict(_ep(1, 0.8, None), target_all_hidden=True)
+    assert rule_says(hidden, 0.75, 0.03)
+    assert not rule_says(dict(hidden, final_iou=0.6), 0.75, 0.03)
+    assert not rule_says(dict(hidden, target_all_hidden=False), 0.75, 0.03)
+
+
+def test_run_spec_records_whether_the_target_hides_every_landmark(env):
+    ep = run_spec(env, EpisodeSpec(PID, "L0", 0, "clean"))
+    assert ep["target_all_hidden"] is False

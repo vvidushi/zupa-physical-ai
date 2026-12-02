@@ -1,0 +1,92 @@
+{
+ "R01": {
+  "label": "success"
+ },
+ "R02": {
+  "label": "success"
+ },
+ "R03": {
+  "label": "success"
+ },
+ "R04": {
+  "label": "fail"
+ },
+ "R05": {
+  "label": "success"
+ },
+ "R06": {
+  "label": "unsure"
+ },
+ "R07": {
+  "label": "success"
+ },
+ "R08": {
+  "label": "success"
+ },
+ "R09": {
+  "label": "success"
+ },
+ "R10": {
+  "label": "success"
+ },
+ "R11": {
+  "label": "unsure"
+ },
+ "R12": {
+  "label": "success"
+ },
+ "R13": {
+  "label": "fail"
+ },
+ "R14": {
+  "label": "success"
+ },
+ "R15": {
+  "label": "success"
+ },
+ "R16": {
+  "label": "success"
+ },
+ "R17": {
+  "label": "fail"
+ },
+ "R18": {
+  "label": "success"
+ },
+ "R19": {
+  "label": "success"
+ },
+ "R20": {
+  "label": "success"
+ },
+ "R21": {
+  "label": "fail"
+ },
+ "R22": {
+  "label": "fail"
+ },
+ "R23": {
+  "label": "fail"
+ },
+ "R24": {
+  "label": "success"
+ },
+ "R25": {
+  "label": "success"
+ },
+ "R26": {
+  "label": "success"
+ },
+ "R27": {
+  "label": "success"
+ },
+ "R28": {
+  "label": "success"
+ },
+ "R30": {
+  "label": "success"
+ },
+ "R29": {
+  "label": "success"
+ }
+}
