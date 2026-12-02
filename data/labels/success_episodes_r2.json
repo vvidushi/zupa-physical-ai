@@ -1,0 +1,542 @@
+[
+ {
+  "spec": {
+   "procedure": "fold_longsleeve_basic",
+   "level": "L2",
+   "seed": 11,
+   "variant": "clean",
+   "offset": 0.0,
+   "keep": null,
+   "perturbation": null
+  },
+  "final_iou": 1.0,
+  "landmark_err_m": 0.0,
+  "rule_success": true,
+  "aligned_iou": 1.0,
+  "aligned_err_m": 0.0,
+  "target_area_ratio": 0.4237,
+  "id": "R01"
+ },
+ {
+  "spec": {
+   "procedure": "fold_towel_half",
+   "level": "L2",
+   "seed": 11,
+   "variant": "clean",
+   "offset": 0.0,
+   "keep": null,
+   "perturbation": null
+  },
+  "final_iou": 1.0,
+  "landmark_err_m": 0.0,
+  "rule_success": true,
+  "aligned_iou": 1.0,
+  "aligned_err_m": 0.0,
+  "target_area_ratio": 0.5727,
+  "id": "R02"
+ },
+ {
+  "spec": {
+   "procedure": "fold_pants_half",
+   "level": "L2",
+   "seed": 11,
+   "variant": "perturbed",
+   "offset": 0.0,
+   "keep": null,
+   "perturbation": "partial_fold_reversal"
+  },
+  "final_iou": 1.0,
+  "landmark_err_m": 0.0,
+  "rule_success": true,
+  "aligned_iou": 1.0,
+  "aligned_err_m": 0.0,
+  "target_area_ratio": 0.4877,
+  "id": "R03"
+ },
+ {
+  "spec": {
+   "procedure": "fold_napkin_triangle",
+   "level": "L0",
+   "seed": 10,
+   "variant": "partial",
+   "offset": 0.0,
+   "keep": 0,
+   "perturbation": null
+  },
+  "final_iou": 0.3748,
+  "landmark_err_m": 0.4183,
+  "rule_success": false,
+  "aligned_iou": 0.3864,
+  "aligned_err_m": 0.2219,
+  "target_area_ratio": 0.4027,
+  "id": "R04"
+ },
+ {
+  "spec": {
+   "procedure": "fold_pants_half",
+   "level": "L0",
+   "seed": 10,
+   "variant": "sloppy",
+   "offset": 0.09,
+   "keep": null,
+   "perturbation": null
+  },
+  "final_iou": 0.8898,
+  "landmark_err_m": 0.0849,
+  "rule_success": false,
+  "aligned_iou": 0.8635,
+  "aligned_err_m": 0.0095,
+  "target_area_ratio": 0.4694,
+  "id": "R05"
+ },
+ {
+  "spec": {
+   "procedure": "fold_tshirt_basic",
+   "level": "L2",
+   "seed": 11,
+   "variant": "sloppy",
+   "offset": 0.06,
+   "keep": null,
+   "perturbation": null
+  },
+  "final_iou": 0.6947,
+  "landmark_err_m": 0.1514,
+  "rule_success": false,
+  "aligned_iou": 0.7959,
+  "aligned_err_m": 0.0468,
+  "target_area_ratio": 0.3186,
+  "id": "R06"
+ },
+ {
+  "spec": {
+   "procedure": "fold_tshirt_basic",
+   "level": "L2",
+   "seed": 10,
+   "variant": "sloppy",
+   "offset": 0.01,
+   "keep": null,
+   "perturbation": null
+  },
+  "final_iou": 0.8931,
+  "landmark_err_m": 0.0783,
+  "rule_success": false,
+  "aligned_iou": 0.8407,
+  "aligned_err_m": 0.068,
+  "target_area_ratio": 0.3265,
+  "id": "R07"
+ },
+ {
+  "spec": {
+   "procedure": "fold_longsleeve_basic",
+   "level": "L2",
+   "seed": 10,
+   "variant": "sloppy",
+   "offset": 0.045,
+   "keep": null,
+   "perturbation": null
+  },
+  "final_iou": 0.751,
+  "landmark_err_m": 0.0954,
+  "rule_success": false,
+  "aligned_iou": 0.8011,
+  "aligned_err_m": 0.0662,
+  "target_area_ratio": 0.4225,
+  "id": "R08"
+ },
+ {
+  "spec": {
+   "procedure": "fold_towel_half",
+   "level": "L0",
+   "seed": 10,
+   "variant": "sloppy",
+   "offset": 0.09,
+   "keep": null,
+   "perturbation": null
+  },
+  "final_iou": 0.7549,
+  "landmark_err_m": 0.0811,
+  "rule_success": false,
+  "aligned_iou": 0.7745,
+  "aligned_err_m": 0.0661,
+  "target_area_ratio": 0.5567,
+  "id": "R09"
+ },
+ {
+  "spec": {
+   "procedure": "fold_napkin_triangle",
+   "level": "L2",
+   "seed": 11,
+   "variant": "perturbed",
+   "offset": 0.0,
+   "keep": null,
+   "perturbation": "partial_fold_reversal"
+  },
+  "final_iou": 0.8913,
+  "landmark_err_m": 0.0349,
+  "rule_success": false,
+  "aligned_iou": 0.9248,
+  "aligned_err_m": 0.0252,
+  "target_area_ratio": 0.3935,
+  "id": "R10"
+ },
+ {
+  "spec": {
+   "procedure": "fold_towel_quarters",
+   "level": "L2",
+   "seed": 10,
+   "variant": "clean",
+   "offset": 0.0,
+   "keep": null,
+   "perturbation": null
+  },
+  "final_iou": 1.0,
+  "landmark_err_m": 0.0,
+  "rule_success": true,
+  "aligned_iou": 1.0,
+  "aligned_err_m": 0.0,
+  "target_area_ratio": 0.2772,
+  "id": "R11"
+ },
+ {
+  "spec": {
+   "procedure": "fold_tshirt_basic",
+   "level": "L2",
+   "seed": 11,
+   "variant": "perturbed",
+   "offset": 0.0,
+   "keep": null,
+   "perturbation": "partial_fold_reversal"
+  },
+  "final_iou": 1.0,
+  "landmark_err_m": 0.0,
+  "rule_success": true,
+  "aligned_iou": 1.0,
+  "aligned_err_m": 0.0,
+  "target_area_ratio": 0.3186,
+  "id": "R12"
+ },
+ {
+  "spec": {
+   "procedure": "fold_towel_half",
+   "level": "L2",
+   "seed": 11,
+   "variant": "partial",
+   "offset": 0.0,
+   "keep": 0,
+   "perturbation": null
+  },
+  "final_iou": 0.5698,
+  "landmark_err_m": 0.2427,
+  "rule_success": false,
+  "aligned_iou": 0.5727,
+  "aligned_err_m": 0.2163,
+  "target_area_ratio": 0.5727,
+  "id": "R13"
+ },
+ {
+  "spec": {
+   "procedure": "fold_pants_half",
+   "level": "L0",
+   "seed": 10,
+   "variant": "clean",
+   "offset": 0.0,
+   "keep": null,
+   "perturbation": null
+  },
+  "final_iou": 1.0,
+  "landmark_err_m": 0.0,
+  "rule_success": true,
+  "aligned_iou": 1.0,
+  "aligned_err_m": 0.0,
+  "target_area_ratio": 0.4694,
+  "id": "R14"
+ },
+ {
+  "spec": {
+   "procedure": "fold_tshirt_sleeves_in",
+   "level": "L0",
+   "seed": 10,
+   "variant": "perturbed",
+   "offset": 0.0,
+   "keep": null,
+   "perturbation": "cloth_displacement"
+  },
+  "final_iou": 0.8096,
+  "landmark_err_m": 0.0542,
+  "rule_success": false,
+  "aligned_iou": 0.9275,
+  "aligned_err_m": 0.0242,
+  "target_area_ratio": 0.66,
+  "id": "R15"
+ },
+ {
+  "spec": {
+   "procedure": "fold_towel_half",
+   "level": "L2",
+   "seed": 11,
+   "variant": "perturbed",
+   "offset": 0.0,
+   "keep": null,
+   "perturbation": "fabric_bunching"
+  },
+  "final_iou": 0.9963,
+  "landmark_err_m": 0.0015,
+  "rule_success": true,
+  "aligned_iou": 0.9963,
+  "aligned_err_m": 0.0012,
+  "target_area_ratio": 0.5727,
+  "id": "R16"
+ },
+ {
+  "spec": {
+   "procedure": "fold_tshirt_sleeves_in",
+   "level": "L3",
+   "seed": 11,
+   "variant": "perturbed",
+   "offset": 0.0,
+   "keep": null,
+   "perturbation": "grasp_slip"
+  },
+  "final_iou": 0.7876,
+  "landmark_err_m": 0.3293,
+  "rule_success": false,
+  "aligned_iou": 0.6711,
+  "aligned_err_m": 0.1049,
+  "target_area_ratio": 0.6606,
+  "id": "R17"
+ },
+ {
+  "spec": {
+   "procedure": "fold_napkin_triangle",
+   "level": "L2",
+   "seed": 11,
+   "variant": "clean",
+   "offset": 0.0,
+   "keep": null,
+   "perturbation": null
+  },
+  "final_iou": 1.0,
+  "landmark_err_m": 0.0,
+  "rule_success": true,
+  "aligned_iou": 1.0,
+  "aligned_err_m": 0.0,
+  "target_area_ratio": 0.3935,
+  "id": "R18"
+ },
+ {
+  "spec": {
+   "procedure": "fold_towel_quarters",
+   "level": "L1",
+   "seed": 11,
+   "variant": "partial",
+   "offset": 0.0,
+   "keep": 1,
+   "perturbation": null
+  },
+  "final_iou": 0.4357,
+  "landmark_err_m": 0.4171,
+  "rule_success": false,
+  "aligned_iou": 0.4432,
+  "aligned_err_m": null,
+  "target_area_ratio": 0.249,
+  "id": "R19"
+ },
+ {
+  "spec": {
+   "procedure": "fold_longsleeve_basic",
+   "level": "L2",
+   "seed": 10,
+   "variant": "partial",
+   "offset": 0.0,
+   "keep": 2,
+   "perturbation": null
+  },
+  "final_iou": 0.4799,
+  "landmark_err_m": 0.3808,
+  "rule_success": false,
+  "aligned_iou": 0.5054,
+  "aligned_err_m": 0.2711,
+  "target_area_ratio": 0.4225,
+  "id": "R20"
+ },
+ {
+  "spec": {
+   "procedure": "fold_napkin_triangle",
+   "level": "L0",
+   "seed": 10,
+   "variant": "random",
+   "offset": 0.0,
+   "keep": null,
+   "perturbation": null
+  },
+  "final_iou": 0.3748,
+  "landmark_err_m": 0.4183,
+  "rule_success": false,
+  "aligned_iou": 0.3864,
+  "aligned_err_m": 0.2219,
+  "target_area_ratio": 0.4027,
+  "id": "R21"
+ },
+ {
+  "spec": {
+   "procedure": "fold_pants_half",
+   "level": "L2",
+   "seed": 11,
+   "variant": "partial",
+   "offset": 0.0,
+   "keep": 0,
+   "perturbation": null
+  },
+  "final_iou": 0.395,
+  "landmark_err_m": 0.7511,
+  "rule_success": false,
+  "aligned_iou": 0.4742,
+  "aligned_err_m": 0.5544,
+  "target_area_ratio": 0.4877,
+  "id": "R22"
+ },
+ {
+  "spec": {
+   "procedure": "fold_longsleeve_basic",
+   "level": "L2",
+   "seed": 11,
+   "variant": "random",
+   "offset": 0.0,
+   "keep": null,
+   "perturbation": null
+  },
+  "final_iou": 0.3635,
+  "landmark_err_m": 0.3167,
+  "rule_success": false,
+  "aligned_iou": 0.3747,
+  "aligned_err_m": 0.2629,
+  "target_area_ratio": 0.4237,
+  "id": "R23"
+ },
+ {
+  "spec": {
+   "procedure": "fold_tshirt_sleeves_in",
+   "level": "L0",
+   "seed": 10,
+   "variant": "sloppy",
+   "offset": 0.01,
+   "keep": null,
+   "perturbation": null
+  },
+  "final_iou": 0.9829,
+  "landmark_err_m": 0.0207,
+  "rule_success": true,
+  "aligned_iou": 0.9782,
+  "aligned_err_m": 0.0027,
+  "target_area_ratio": 0.66,
+  "id": "R24"
+ },
+ {
+  "spec": {
+   "procedure": "fold_tshirt_sleeves_in",
+   "level": "L3",
+   "seed": 11,
+   "variant": "sloppy",
+   "offset": 0.03,
+   "keep": null,
+   "perturbation": null
+  },
+  "final_iou": 0.966,
+  "landmark_err_m": 0.0013,
+  "rule_success": true,
+  "aligned_iou": 0.9516,
+  "aligned_err_m": 0.0044,
+  "target_area_ratio": 0.6606,
+  "id": "R25"
+ },
+ {
+  "spec": {
+   "procedure": "fold_tshirt_basic",
+   "level": "L2",
+   "seed": 11,
+   "variant": "partial",
+   "offset": 0.0,
+   "keep": 1,
+   "perturbation": null
+  },
+  "final_iou": 0.3697,
+  "landmark_err_m": 0.5571,
+  "rule_success": false,
+  "aligned_iou": 0.3402,
+  "aligned_err_m": 0.3674,
+  "target_area_ratio": 0.3186,
+  "id": "R26"
+ },
+ {
+  "spec": {
+   "procedure": "fold_towel_quarters",
+   "level": "L1",
+   "seed": 11,
+   "variant": "sloppy",
+   "offset": 0.045,
+   "keep": null,
+   "perturbation": null
+  },
+  "final_iou": 0.6563,
+  "landmark_err_m": 0.0781,
+  "rule_success": false,
+  "aligned_iou": 0.6631,
+  "aligned_err_m": null,
+  "target_area_ratio": 0.249,
+  "id": "R27"
+ },
+ {
+  "spec": {
+   "procedure": "fold_napkin_triangle",
+   "level": "L0",
+   "seed": 10,
+   "variant": "sloppy",
+   "offset": 0.045,
+   "keep": null,
+   "perturbation": null
+  },
+  "final_iou": 0.6599,
+  "landmark_err_m": 0.0654,
+  "rule_success": false,
+  "aligned_iou": 0.7159,
+  "aligned_err_m": 0.0606,
+  "target_area_ratio": 0.4027,
+  "id": "R28"
+ },
+ {
+  "spec": {
+   "procedure": "fold_towel_quarters",
+   "level": "L2",
+   "seed": 10,
+   "variant": "perturbed",
+   "offset": 0.0,
+   "keep": null,
+   "perturbation": "fabric_bunching"
+  },
+  "final_iou": 0.8582,
+  "landmark_err_m": 0.0276,
+  "rule_success": true,
+  "aligned_iou": 0.8451,
+  "aligned_err_m": 0.0217,
+  "target_area_ratio": 0.2772,
+  "id": "R29"
+ },
+ {
+  "spec": {
+   "procedure": "fold_longsleeve_basic",
+   "level": "L2",
+   "seed": 10,
+   "variant": "perturbed",
+   "offset": 0.0,
+   "keep": null,
+   "perturbation": "cloth_displacement"
+  },
+  "final_iou": 0.6821,
+  "landmark_err_m": 0.1261,
+  "rule_success": false,
+  "aligned_iou": 0.7837,
+  "aligned_err_m": 0.125,
+  "target_area_ratio": 0.4225,
+  "id": "R30"
+ }
+]

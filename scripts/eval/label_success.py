@@ -10,6 +10,11 @@ Round 2 (pose-aligned rule, thresholds fixed from round 1 before labelling):
     # open runs/success_rule/label_episodes_round2.html, label, download
     python scripts/label_success.py check --round 2 --labels ~/Downloads/success_labels_r2.json
 
+Round 3 (298-110: two-hand simulator, written guideline, the rule the harness scores with):
+    python scripts/eval/label_success.py make --round 3
+    # open runs/success_rule/label_episodes_round3.html, label, download
+    python scripts/eval/label_success.py check --round 3 --labels ~/Downloads/success_labels_r3.json
+
 `make` writes the episode manifest under data/labels/; `check` copies the labels
 next to it and writes the agreement report and a scatter plot under
 runs/success_rule/. See zupa/eval/success_rule.py.
@@ -25,8 +30,10 @@ from eval.success_rule import (
     AGREEMENT_MIN,
     LABELS_PATH,
     LABELS_R2_PATH,
+    LABELS_R3_PATH,
     MANIFEST_PATH,
     MANIFEST_R2_PATH,
+    MANIFEST_R3_PATH,
     V2_EPS,
     V2_TAU,
     check,
@@ -44,14 +51,16 @@ def main(argv: list[str] | None = None) -> int:
     c = sub.add_parser("check", help="compare hand labels with the success rule")
     c.add_argument("--labels", type=Path, help="labels downloaded from the page")
     for p in (m, c):
-        p.add_argument("--round", type=int, choices=(1, 2), default=1)
+        p.add_argument("--round", type=int, choices=(1, 2, 3), default=1)
     ap.add_argument("--out", type=Path, default=Path("runs/success_rule"))
     args = ap.parse_args(argv)
     r2 = args.round == 2
-    manifest_path, labels_path = (MANIFEST_R2_PATH, LABELS_R2_PATH) if r2 else (MANIFEST_PATH, LABELS_PATH)
+    manifest_path, labels_path = {1: (MANIFEST_PATH, LABELS_PATH), 2: (MANIFEST_R2_PATH, LABELS_R2_PATH),
+                                  3: (MANIFEST_R3_PATH, LABELS_R3_PATH)}[args.round]
 
     if args.cmd == "make":
-        page = (make_round2 if r2 else make)(args.out, args.procedures)
+        page = (make(args.out, args.procedures) if args.round == 1
+                else make_round2(args.out, args.procedures, rnd=args.round))
         print(f"\nwrote {manifest_path}\nlabel the episodes in {page}")
         return 0
 
@@ -61,6 +70,11 @@ def main(argv: list[str] | None = None) -> int:
         labels_path.write_text(json.dumps(labels, indent=1) + "\n")
     manifest = json.loads(manifest_path.read_text())
     res = check(manifest, labels, V2_TAU, V2_EPS, rule="aligned") if r2 else check(manifest, labels)
+    if args.round == 3:          # the harness rule decides; the aligned rule is reported alongside
+        alt = check(manifest, labels, V2_TAU, V2_EPS, rule="aligned")
+        b = alt["current"]
+        print(f"aligned rule: agreement {b.agree}/{b.n} = {b.rate:.0%} at tau={alt['tau']}, eps={alt['eps']} "
+              f"-> {write_check_report(alt, args.out)}")
     report = write_check_report(res, args.out)
     a = res["current"]
     print(f"{res['rule']} rule: agreement {a.agree}/{a.n} = {a.rate:.0%} at tau={res['tau']}, eps={res['eps']} "
