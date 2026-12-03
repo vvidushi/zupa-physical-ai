@@ -136,6 +136,31 @@ PYTHONPATH=scripts python -m warehouse_design.fetch_demo_tracks \
 
 The upstream `Grasping_Point/grasp_point.zip` includes point clouds for several short-sleeved shirt colors, but the release itself does not include those scans. Per-take flat-scan coverage still needs validation. Landmark sidecars describe the annotated scan and its visibility; the same landmarks are currently attached to each demo observation rather than tracked over time.
 
+`human-hands-v1` has both tracks and landmarks for `ep_flatnfold_0035`, `ep_flatnfold_0037`, `ep_flatnfold_0038`, `ep_flatnfold_0039`, and `ep_flatnfold_0040`. Use the episode ID to select the same take in each trial:
+
+```python
+from interfaces.loaders import load_demo
+
+demo = load_demo(
+    "fold_tshirt_basic",
+    episode_id="ep_flatnfold_0035",
+    prod_dir="data/warehouse/releases/prod-v1",
+    annotations_dir="data/warehouse-annotations",
+)
+```
+
+The `z2_daily_sstshirt_black_2` annotation has a corresponding upstream `.pcd`, but the take has no matching `prod-v1` development catalog entry. `z2_daily_sstshirt_green_2` has tracks but its scan failed the flat-scan check. To expand coverage, use the upstream `combined_all_gripper_changes.csv` and its `pc_time` values to locate scan files, confirm the association with each development take, then check whether the scan represents the flat starting shirt before generating landmarks. The archive groups scans by shirt color, so color alone cannot identify a take.
+
+`human-hands-v2` includes the same 134 hand tracks and 17 landmark files. The 12 added takes are `ep_flatnfold_0033`, `ep_flatnfold_0041`, `ep_flatnfold_0042`, `ep_flatnfold_0044`, `ep_flatnfold_0046`, `ep_flatnfold_0047`, `ep_flatnfold_0050`, `ep_flatnfold_0062`, `ep_flatnfold_0092`, `ep_flatnfold_0130`, `ep_flatnfold_0146`, and `ep_flatnfold_0147`. They passed the existing extractor's flat-scan, handedness, and geometry checks. Tracker timestamps, rotations, and gripper samples matched the corresponding hand sidecars. These landmarks are automatic estimates and have yet to be evaluated in DITTO.
+
+To use the expanded set, stage it beside the existing annotations and pass the new directory to `load_demo`:
+
+```bash
+PYTHONPATH=scripts python -m warehouse_design.annotation_release stage \
+  --release data/warehouse/releases/prod-v1 \
+  --annotations data/warehouse-annotations-v2 --version human-hands-v2
+```
+
 Pass `annotations_dir="data/warehouse-annotations"` to `load_demo`. Hand and landmark coordinates remain in the Flat'n'Fold raw tracker frame (approximately y-up, table near y = -1.27 m), not simulator z-up. Rotation is axis-angle in the raw frame; time is seconds from the first tracker sample. Offset-derived fingertips are estimates. Frame timestamps are estimated uniformly over the track duration; original RGB-D timestamps are not stored and exact synchronization is not guaranteed. Simulator and other sources are not assumed to have valid fingertip sidecars.
 
 For staging, install `pip install -e '.[warehouse]'`, copy `scripts/warehouse_design/azure_warehouse/.env.example` to `.env`, and configure Entra ID (`az login`) with blob read/list access to `team-dev`, or a suitably scoped read/list SAS. Never share an account key or commit credentials. `stage-local` downloads both the release prefix and `curated/`, then checks the manifest hash; it does not download `eval-private`.
