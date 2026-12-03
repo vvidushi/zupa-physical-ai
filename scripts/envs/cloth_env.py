@@ -161,13 +161,20 @@ class ClothEnv:
         x = self.sim.positions()
         free = np.ones(len(x), dtype=bool)
         free[self.sim.held()] = False
+        self.last_shift = np.zeros(3)     # how far the cloth was pushed; the harness moves the target with it
 
+        if perturbation.kind == "landmark_occlusion":
+            # Only what the camera reports changes: no settle, so the cloth stays where it was.
+            name = str(self._rng.choice(sorted(self.mesh.landmark_idx)))
+            self._occluded[name] = max(1, round(OCCLUSION_STEPS * mag))
+            return self.observe()
         if perturbation.kind == "grasp_slip":
             for hand in range(2):         # grippers stay closed but hold nothing
                 self.sim.release(hand)
         elif perturbation.kind == "cloth_displacement":
             angle = self._rng.uniform(0, 2 * np.pi)
-            x[free, :2] += 0.05 * mag * np.array([np.cos(angle), np.sin(angle)])
+            self.last_shift = 0.05 * mag * np.array([np.cos(angle), np.sin(angle), 0.0])
+            x[free, :2] += self.last_shift[:2]
             self.sim.set_positions(x)
         elif perturbation.kind == "partial_fold_reversal":
             flap = free & (x[:, 2] > 0.75 * self.sim.thickness)
@@ -176,9 +183,6 @@ class ClothEnv:
         elif perturbation.kind == "fabric_bunching":
             self._bunch(x, free, squeeze=0.4 * min(mag, 1.0), lift=0.03 * min(mag, 1.0))
             self.sim.set_positions(x)
-        elif perturbation.kind == "landmark_occlusion":
-            name = str(self._rng.choice(sorted(self.mesh.landmark_idx)))
-            self._occluded[name] = max(1, round(OCCLUSION_STEPS * mag))
         else:
             raise ValueError(f"Unknown perturbation {perturbation.kind!r}")
 

@@ -29,6 +29,33 @@ class FoldTemplate:
     visible: dict[str, bool] | None = None
 
 
+def shift_template(template: FoldTemplate, shift: np.ndarray, obs: Obs) -> FoldTemplate:
+    """The same target, moved by ``shift`` (metres, world frame) across the table.
+
+    Used after cloth_displacement: once the cloth is pushed, the right fold
+    ends where the pushed cloth is, not where the unpushed one would have.
+    The top camera looks straight down, so a move along the table is one
+    pixel offset for the whole mask.
+    """
+    shift = np.asarray(shift, dtype=float)
+    K, T = obs.cam_K[REFERENCE_CAM], obs.cam_T[REFERENCE_CAM]
+    p = np.mean(list(template.landmarks.values()), axis=0)
+    cam = (np.stack([p, p + shift]) - T[:3, 3]) @ T[:3, :3]
+    uv = cam[:, :2] / cam[:, 2:3] * np.diag(K)[:2]
+    du = uv[1] - uv[0]
+    h, w = template.mask.shape
+    mask = cv2.warpAffine(template.mask, np.float32([[1, 0, du[0]], [0, 1, du[1]]]), (w, h),
+                          flags=cv2.INTER_NEAREST, borderValue=0)
+    return FoldTemplate(
+        procedure_id=template.procedure_id,
+        mask=mask,
+        landmarks={n: xyz + shift for n, xyz in template.landmarks.items()},
+        landmark_uv=None if template.landmark_uv is None
+        else {n: uv_ + du for n, uv_ in template.landmark_uv.items()},
+        visible=template.visible,
+    )
+
+
 def mask_iou(a: np.ndarray, b: np.ndarray) -> float:
     a = a.astype(bool)
     b = b.astype(bool)
