@@ -4,7 +4,7 @@ import pytest
 from envs import GRIPPER_HOME, ClothEnv, bimanual, garment_for_procedure, hands
 from envs.scripted import FOLD_SCRIPTS, PickPlacePolicy, RandomPolicy
 from eval.harness import run_trial
-from eval.metrics import FoldTemplate
+from eval.metrics import FoldTemplate, mask_iou
 from interfaces.constants import CAMERA_IDS, IMAGE_HW, LANDMARK_NAMES, MAX_D_POS
 from interfaces.loaders import dev_procedures
 from interfaces.schema import Action, Demo, Perturbation, TrialRecord
@@ -154,6 +154,38 @@ def test_every_perturbation_applies(kind):
         assert not np.array_equal(before.garment_mask, after.garment_mask)
     if kind == "landmark_occlusion":
         assert not all(lm.visible for lm in after.landmarks.values())
+
+
+def test_occlusion_hides_a_landmark_without_moving_the_cloth():
+    env = ClothEnv()
+    env.reset("fold_towel_half", "L1", 0)
+    x = env.sim.positions().copy()
+    env.inject(Perturbation(kind="landmark_occlusion", at_step=0))
+    assert np.array_equal(env.sim.positions(), x)
+    assert not np.any(env.last_shift)
+
+
+def test_displacement_moves_the_target_with_the_cloth():
+    from eval.metrics import max_landmark_error, shift_template
+    env = ClothEnv()
+    flat = env.reset("fold_towel_half", "L0", 0)
+    target = FoldTemplate(procedure_id="fold_towel_half", mask=flat.garment_mask,
+                          landmarks={n: lm.xyz.copy() for n, lm in flat.landmarks.items()})
+    pushed = env.inject(Perturbation(kind="cloth_displacement", at_step=0))
+    assert np.linalg.norm(env.last_shift) == pytest.approx(0.05)
+    moved = shift_template(target, env.last_shift, pushed)
+    # Nothing was folded, so against the moved target the pushed cloth is (nearly) a perfect match.
+    assert mask_iou(pushed.garment_mask, moved.mask) > 0.95 > mask_iou(pushed.garment_mask, target.mask)
+    assert max_landmark_error(pushed, moved) < 0.01 < max_landmark_error(pushed, target)
+
+
+def test_scripted_fold_survives_a_push_through_the_harness():
+    from envs.scripted import record_demo, template_from_demo
+    pid = "fold_napkin_triangle"
+    template = template_from_demo(record_demo(ClothEnv(), pid, "L0", seed=0))
+    rec = run_trial(PickPlacePolicy(), ClothEnv(), _demo(pid), pid, "L0", 0, template,
+                    perturbation=Perturbation(kind="cloth_displacement", at_step=0))
+    assert rec.success
 
 
 @pytest.mark.parametrize("policy", [PickPlacePolicy(), RandomPolicy(seed=0, max_steps=20)])

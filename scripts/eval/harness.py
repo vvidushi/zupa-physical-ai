@@ -13,7 +13,7 @@ from typing import Protocol
 
 import numpy as np
 
-from eval.metrics import FoldTemplate, mask_iou, max_landmark_error, success
+from eval.metrics import FoldTemplate, mask_iou, max_landmark_error, shift_template, success
 from interfaces.constants import MAX_D_POS, MAX_D_ROT
 from interfaces.schema import Action, Demo, Level, Obs, Perturbation, Step, TrialRecord
 
@@ -83,6 +83,8 @@ def run_trial(
     for i in range(max_steps):
         if perturbation is not None and i == perturbation.at_step:
             obs = env.inject(perturbation)
+            if np.any(getattr(env, "last_shift", 0)):   # cloth pushed: the target moves with it
+                template = shift_template(template, env.last_shift, obs)
 
         action = policy.act(obs)
         if action is None:
