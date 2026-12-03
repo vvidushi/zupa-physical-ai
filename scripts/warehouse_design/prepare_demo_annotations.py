@@ -19,6 +19,19 @@ from ditto_baseline.flatnfold.mapping import tracker_offsets
 from scipy.spatial.transform import Rotation
 
 
+def hand_jump_flags(track) -> dict[str, np.ndarray]:
+    """Flag destination samples of adjacent fingertip moves above 0.25 m."""
+    limit = 0.25
+    flags = {"jump_limit_m": np.array(limit)}
+    for hand in ("left", "right"):
+        delta = np.diff(np.asarray(track[f"{hand}_pos"], dtype=np.float64), axis=0)
+        distance = np.linalg.norm(delta, axis=1)
+        flags[f"{hand}_jump_indices"] = np.flatnonzero(distance > limit) + 1
+        flags[f"{hand}_max_jump_m"] = np.array(distance.max(initial=0.0))
+    flags["hand_qc_passed"] = np.array(not any(flags[f"{h}_jump_indices"].size for h in ("left", "right")))
+    return flags
+
+
 def dev_takes(release: Path) -> dict[str, str]:
     members = pq.read_table(release / "catalog/release_member.parquet").to_pylist()
     if any(m["split"] not in ("train", "val") for m in members):
@@ -60,6 +73,7 @@ def hand_tracks(csv_path: Path, offsets: dict[str, np.ndarray]) -> dict[str, np.
         result[f"{hand}_offset"] = np.asarray(offsets[hand], dtype=np.float64)
     if not all(np.isfinite(v).all() for v in result.values() if v.dtype.kind != "U"):
         raise ValueError(f"non-finite tracker data: {csv_path}")
+    result.update(hand_jump_flags(result))
     return result
 
 
@@ -68,7 +82,7 @@ def prepare(release: Path, output: Path, landmarks: Path | None = None,
     if output.resolve() == release.resolve() or release.resolve() in output.resolve().parents:
         raise ValueError("annotations output must be outside the staged release")
     takes = dev_takes(release)
-    report = {"landmarks_written": [], "hands_written": [], "unmatched": [], "unusable": []}
+    report = {"landmarks_written": [], "hands_written": [], "hands_flagged": [], "unmatched": [], "unusable": []}
     if landmarks:
         for take, record in json.loads(landmarks.read_text()).items():
             if not record.get("usable", False):
@@ -103,6 +117,8 @@ def prepare(release: Path, output: Path, landmarks: Path | None = None,
                 raise FileExistsError(path)
             np.savez_compressed(path, **track)
             report["hands_written"].append(take)
+            if not track["hand_qc_passed"].item():
+                report["hands_flagged"].append(take)
     return report
 
 

@@ -158,8 +158,12 @@ To use the expanded set, stage it beside the existing annotations and pass the n
 ```bash
 PYTHONPATH=scripts python -m warehouse_design.annotation_release stage \
   --release data/warehouse/releases/prod-v1 \
-  --annotations data/warehouse-annotations-v2 --version human-hands-v2
+  --annotations data/warehouse-annotations-v3 --version human-hands-v3
 ```
+
+`human-hands-v3` preserves the original samples and adds hand-specific QC. Each `hands/<episode_id>.npz` contains `hand_qc_passed`, `jump_limit_m`, and each hand's `*_max_jump_m` and `*_jump_indices`. An index is the destination of an adjacent fingertip displacement greater than 0.25 m. This flag is separate from the base release's `qc_passed`. Inspect it before selecting demos. Of the 17 annotated demos, seven pass this check: `ep_flatnfold_0033`, `ep_flatnfold_0041`, `ep_flatnfold_0046`, `ep_flatnfold_0047`, `ep_flatnfold_0062`, `ep_flatnfold_0146`, and `ep_flatnfold_0147`.
+
+For debugging, a policy may repair a copy of a flagged track. A flagged transition alone does not identify which endpoint is wrong. Recheck the resulting track and preserve timestamps and gripper events. For shared evaluation, agree on one preprocessing rule for all methods before using repaired tracks.
 
 Pass `annotations_dir="data/warehouse-annotations"` to `load_demo`. Hand and landmark coordinates remain in the Flat'n'Fold raw tracker frame (approximately y-up, table near y = -1.27 m), not simulator z-up. Rotation is axis-angle in the raw frame; time is seconds from the first tracker sample. Offset-derived fingertips are estimates. Frame timestamps are estimated uniformly over the track duration; original RGB-D timestamps are not stored and exact synchronization is not guaranteed. Simulator and other sources are not assumed to have valid fingertip sidecars.
 
