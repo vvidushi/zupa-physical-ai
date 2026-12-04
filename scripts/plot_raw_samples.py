@@ -13,7 +13,6 @@ from pathlib import Path
 
 import matplotlib.pyplot as plt
 import numpy as np
-from matplotlib.patches import FancyBboxPatch
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 OUT_DIR = REPO_ROOT / "docs" / "figures"
@@ -182,10 +181,10 @@ def plot_flatnfold_raw() -> Path:
 
     # Metadata
     meta_text = (
-        f"source: Flat'n'Fold (Zhuang et al., arXiv:2409.18297)\n"
-        f"format: per-garment grasp-point annotations (name + xyz)\n"
-        f"real schema: multi-view RGB-D + point clouds + grasp annotations\n"
-        f"use in ZUPA: perception pretraining (cloth masks + landmarks)"
+        "source: Flat'n'Fold (Zhuang et al., arXiv:2409.18297)\n"
+        "format: per-garment grasp-point annotations (name + xyz)\n"
+        "real schema: multi-view RGB-D + point clouds + grasp annotations\n"
+        "use in ZUPA: perception pretraining (cloth masks + landmarks)"
     )
     ax_t.text(0.5, -0.05, meta_text, transform=ax_t.transAxes,
               fontsize=7.5, ha="center", va="top", family="monospace",
