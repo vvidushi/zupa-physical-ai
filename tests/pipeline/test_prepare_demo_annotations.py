@@ -4,7 +4,16 @@ import numpy as np
 import pandas as pd
 import pytest
 from test_load_demo import _make_fake_release
-from warehouse_design.prepare_demo_annotations import hand_tracks, prepare
+from warehouse_design.prepare_demo_annotations import hand_jump_flags, hand_tracks, prepare
+
+
+def test_jump_flags_report_destination_indices_and_ignore_exact_threshold():
+    left = np.array([[0., 0, 0], [.25, 0, 0], [.5, .25, 0]])
+    right = np.zeros_like(left)
+    flags = hand_jump_flags({"left_pos": left, "right_pos": right})
+    np.testing.assert_array_equal(flags["left_jump_indices"], [2])
+    assert flags["right_jump_indices"].size == 0
+    assert not flags["hand_qc_passed"].item()
 
 
 def test_tracker_conversion_preserves_samples_and_gripper_events(tmp_path):

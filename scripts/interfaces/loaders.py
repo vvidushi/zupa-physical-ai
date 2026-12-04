@@ -180,6 +180,7 @@ def load_demo(
     take: int = 0,
     *,
     prod_dir: Path | str | None = None,
+    episode_id: str | None = None,
     source: str | None = None,
     split: str | None = None,
     num_frames: int = DEMO_FRAMES,
@@ -193,6 +194,8 @@ def load_demo(
         take: Zero-based index among matching episodes (sorted by ``episode_id``).
         prod_dir: Path to staged release directory containing ``READY.json``.
             Defaults to ``$ZUPA_WAREHOUSE_PROD_DIR`` or standard local staging paths.
+        episode_id: Select a specific development episode instead of a positional
+            ``take``. The procedure, source and split filters still apply.
         source: Optional source filter (``"flatnfold"``, ``"folddemo60"``, ``"softgym"``).
             When ``None``, matches any available source (preferring human demos first:
             ``flatnfold`` -> ``folddemo60`` -> ``softgym``).
@@ -210,6 +213,8 @@ def load_demo(
     """
     import pyarrow.parquet as pq
 
+    if episode_id is not None and take != 0:
+        raise ValueError("select a demo by episode_id or take, not both")
     if split is not None and split not in ("train", "val"):
         raise HeldOutLeakError(f"load_demo only accepts split in ('train', 'val', None), got {split!r}")
 
@@ -238,6 +243,9 @@ def load_demo(
             continue
         matches.append(ep)
 
+    if episode_id is not None and not any(ep["episode_id"] == episode_id for ep in matches):
+        raise KeyError(f"Episode {episode_id!r} is not in the matching development demos")
+
     if not matches:
         avail_procs = sorted({ep["procedure_id"] for ep in episodes})
         avail_srcs = sorted({ep["source_name"] for ep in episodes if ep["procedure_id"] == procedure_id})
@@ -247,6 +255,8 @@ def load_demo(
         )
 
     matches.sort(key=lambda r: (source_rank.get(r["source_name"], 99), r["episode_id"]))
+    if episode_id is not None:
+        take = next(i for i, ep in enumerate(matches) if ep["episode_id"] == episode_id)
     if take < 0 or take >= len(matches):
         raise IndexError(
             f"take={take} out of range for procedure_id={procedure_id!r} "

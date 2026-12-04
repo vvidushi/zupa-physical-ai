@@ -111,6 +111,15 @@ def test_load_demo_filters_by_source_and_split(tmp_path: Path):
     assert demo.episode_id == "ep_sg_0000"
 
 
+def test_load_demo_selects_a_stable_development_episode_id(tmp_path: Path):
+    rel = _make_fake_release(tmp_path)
+    assert load_demo("fold_tshirt_basic", prod_dir=rel, episode_id="ep_sg_0000").take == 1
+    with pytest.raises(KeyError, match="matching development demos"):
+        load_demo("fold_tshirt_basic", prod_dir=rel, episode_id="ep_sg_0000", split="train")
+    with pytest.raises(ValueError, match="or take"):
+        load_demo("fold_tshirt_basic", take=1, prod_dir=rel, episode_id="ep_sg_0000")
+
+
 def test_load_demo_uses_explicit_full_rate_hand_overlay(tmp_path: Path):
     rel = _make_fake_release(tmp_path)
     overlay = tmp_path / "annotations"
