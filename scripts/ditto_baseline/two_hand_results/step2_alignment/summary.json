@@ -1,0 +1,50 @@
+{
+  "matched": true,
+  "models": {
+    "ditto": {
+      "trials": 84,
+      "success": 0.4880952380952381,
+      "success_by_level": {
+        "L0": 0.7142857142857143,
+        "L1": 0.7619047619047619,
+        "L2": 0.19047619047619047,
+        "L3": 0.2857142857142857
+      },
+      "success_perturbed": NaN,
+      "success_by_perturbation": {},
+      "mean_iou": 0.8344452380952381,
+      "median_landmark_err_m": 0.0334,
+      "mean_actions": 51.82142857142857
+    },
+    "ditto_no_align": {
+      "trials": 84,
+      "success": 0.047619047619047616,
+      "success_by_level": {
+        "L0": 0.19047619047619047,
+        "L1": 0.0,
+        "L2": 0.0,
+        "L3": 0.0
+      },
+      "success_perturbed": NaN,
+      "success_by_perturbation": {},
+      "mean_iou": 0.5665047619047618,
+      "median_landmark_err_m": 0.27545,
+      "mean_actions": 50.5
+    },
+    "scripted": {
+      "trials": 84,
+      "success": 0.7857142857142857,
+      "success_by_level": {
+        "L0": 0.7619047619047619,
+        "L1": 0.8571428571428571,
+        "L2": 0.8095238095238095,
+        "L3": 0.7142857142857143
+      },
+      "success_perturbed": NaN,
+      "success_by_perturbation": {},
+      "mean_iou": 0.966075,
+      "median_landmark_err_m": 0.0032,
+      "mean_actions": 50.94047619047619
+    }
+  }
+}

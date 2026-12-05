@@ -1,0 +1,31 @@
+{
+  "matched": true,
+  "models": {
+    "ditto": {
+      "trials": 42,
+      "success": 0.09523809523809523,
+      "success_by_level": {
+        "L0": 0.19047619047619047,
+        "L1": 0.0
+      },
+      "success_perturbed": NaN,
+      "success_by_perturbation": {},
+      "mean_iou": 0.6669142857142857,
+      "median_landmark_err_m": 0.1444,
+      "mean_actions": 50.76190476190476
+    },
+    "scripted": {
+      "trials": 42,
+      "success": 0.8095238095238095,
+      "success_by_level": {
+        "L0": 0.7619047619047619,
+        "L1": 0.8571428571428571
+      },
+      "success_perturbed": NaN,
+      "success_by_perturbation": {},
+      "mean_iou": 0.9639761904761905,
+      "median_landmark_err_m": 0.007,
+      "mean_actions": 50.785714285714285
+    }
+  }
+}

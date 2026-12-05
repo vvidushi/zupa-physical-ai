@@ -1,0 +1,47 @@
+{
+  "matched": true,
+  "models": {
+    "ditto": {
+      "trials": 504,
+      "success": 0.4880952380952381,
+      "success_by_level": {
+        "L0": 0.7142857142857143,
+        "L1": 0.7619047619047619,
+        "L2": 0.19047619047619047,
+        "L3": 0.2857142857142857
+      },
+      "success_perturbed": 0.2571428571428571,
+      "success_by_perturbation": {
+        "cloth_displacement": 0.011904761904761904,
+        "fabric_bunching": 0.35714285714285715,
+        "grasp_slip": 0.08333333333333333,
+        "landmark_occlusion": 0.40476190476190477,
+        "partial_fold_reversal": 0.42857142857142855
+      },
+      "mean_iou": 0.8344452380952381,
+      "median_landmark_err_m": 0.0334,
+      "mean_actions": 51.82142857142857
+    },
+    "scripted": {
+      "trials": 504,
+      "success": 0.7857142857142857,
+      "success_by_level": {
+        "L0": 0.7619047619047619,
+        "L1": 0.8571428571428571,
+        "L2": 0.8095238095238095,
+        "L3": 0.7142857142857143
+      },
+      "success_perturbed": 0.3404761904761905,
+      "success_by_perturbation": {
+        "cloth_displacement": 0.011904761904761904,
+        "fabric_bunching": 0.5357142857142857,
+        "grasp_slip": 0.09523809523809523,
+        "landmark_occlusion": 0.5952380952380952,
+        "partial_fold_reversal": 0.4642857142857143
+      },
+      "mean_iou": 0.966075,
+      "median_landmark_err_m": 0.0032,
+      "mean_actions": 50.94047619047619
+    }
+  }
+}
