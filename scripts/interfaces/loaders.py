@@ -10,6 +10,7 @@ from __future__ import annotations
 import json
 import os
 from collections.abc import Iterable, Iterator
+from dataclasses import replace
 from pathlib import Path
 
 import numpy as np
@@ -185,6 +186,7 @@ def load_demo(
     split: str | None = None,
     num_frames: int = DEMO_FRAMES,
     annotations_dir: Path | str | None = None,
+    frame: str = "raw",
 ) -> Demo:
     """Load a single demonstration from a staged Azure Blob Gold release (`prod-v1`).
 
@@ -203,16 +205,26 @@ def load_demo(
         num_frames: Number of ``Obs`` frames in ``Demo.frames`` (defaults to ``DEMO_FRAMES``).
         annotations_dir: Optional external directory containing ``hands/`` and
             ``landmarks/`` episode sidecars. Defaults to the release directory.
+        frame: ``"raw"`` (default) returns coordinates as stored. ``"sim"`` converts a
+            Flat'n'Fold demo from the tracker frame to the simulator frame (z up, table at
+            z = 0, standard-shirt scale; see ``interfaces/frames.py``): positions, rotations,
+            action deltas, hands and landmarks together. SoftGym demos are already in the
+            simulator frame and are returned unchanged. Images are never changed.
 
     Returns:
         A ``Demo`` populated with ``num_frames`` ``Obs`` keyframes (RGB + Depth in metres)
         plus full-length ``states``, ``actions``, ``fps``, ``episode_id``, and optional
         ``landmarks`` and ``hands`` when matching sidecars are present. Without
         fingertip sidecars, ``hands`` is None: legacy tracker positions are not fingertips.
-        Flat'n'Fold hand and landmark sidecars use the raw tracker frame, not simulator z-up.
+        With ``frame="raw"``, Flat'n'Fold states, actions, hands and landmarks are in the raw
+        tracker frame, not simulator z-up.
     """
     import pyarrow.parquet as pq
 
+    from interfaces import frames as fr
+
+    if frame not in fr.FRAMES:
+        raise ValueError(f"frame must be one of {fr.FRAMES}, got {frame!r}")
     if episode_id is not None and take != 0:
         raise ValueError("select a demo by episode_id or take, not both")
     if split is not None and split not in ("train", "val"):
@@ -295,6 +307,18 @@ def load_demo(
                                 gripper=track[f"{hand}_gripper"].copy())
                 for hand in ("left", "right")
             }
+
+    if frame == "sim" and rec["source_name"] in fr.TRACKER_FRAME_SOURCES:
+        states = fr.states_to_sim(states) if states is not None else None
+        actions = fr.actions_to_sim(actions) if actions is not None else None
+        landmarks = {name: replace(lm, xyz=fr.points_to_sim(lm.xyz).astype(np.float32))
+                     for name, lm in landmarks.items()}
+        if hands is not None:
+            hands = {hand: replace(h, pos=fr.points_to_sim(h.pos).astype(h.pos.dtype),
+                                   rot=fr.orientations_to_sim(h.rot).astype(h.rot.dtype))
+                     for hand, h in hands.items()}
+    elif frame == "sim" and rec["source_name"] not in fr.SIM_FRAME_SOURCES:
+        raise ValueError(f"no simulator-frame conversion for source {rec['source_name']!r}")
 
     fps = float(rec.get("fps") or 10.0)
     n_states = len(states) if states is not None else int(rec.get("n_frames") or num_frames)
