@@ -31,7 +31,17 @@ from collections.abc import Callable
 from pathlib import Path
 
 from envs import make_env
-from envs.scripted import PickPlacePolicy, RandomPolicy, record_demo, template_from_demo
+from envs.scripted import (
+    PickPlacePolicy,
+    RandomPolicy,
+    record_demo,
+    script_from_labels,
+    template_from_demo,
+)
+from interfaces.loaders import REPO_ROOT, HeldOutLeakError, dev_procedures, heldout_procedures
+from interfaces.schema import Demo, Perturbation
+
+from eval.fold_labels import fold_labels
 from eval.gate1 import (
     CSV_FIELDS,
     DEMO_SEED_OFFSET,
@@ -42,10 +52,10 @@ from eval.gate1 import (
     row,
 )
 from eval.harness import Policy, run_trial
-from interfaces.loaders import REPO_ROOT, HeldOutLeakError, dev_procedures, heldout_procedures
-from interfaces.schema import Perturbation
+from eval.metrics import FoldTemplate
 
 RESULTS_DIR = REPO_ROOT / "results" / "eval"
+HUMAN_KEY_MAX_STEPS = 400   # a human demo's folds can take more scripted steps than the procedure's
 Factory = Callable[[int], Policy]
 
 BUILTIN: dict[str, Factory] = {
@@ -65,6 +75,21 @@ def resolve(spec: str) -> Factory:
     if not callable(factory):
         raise TypeError(f"--policy {spec!r}: {attr} is not callable")
     return factory
+
+
+def target_for_demo(env, demo: Demo, procedure_id: str, level: str, seed: int) -> FoldTemplate:
+    """The answer key for one scene: the scripted robot's fold of the test garment.
+
+    A simulator demo is the procedure's own scripted fold, so the key is that script, as before.
+    A human (Flat'n'Fold) demo folds its own way (all 7 clean T-shirt takes fold hem-up, DITTO
+    report 7.4), so the robot performs the demo's folds instead (``eval.fold_labels``). The key
+    stays a simulator result, in the simulator's frame and at its garment size.
+    """
+    if demo.source != "flatnfold":
+        return template_from_demo(record_demo(env, procedure_id, level, seed))
+    script = script_from_labels(fold_labels(demo))
+    return template_from_demo(record_demo(env, procedure_id, level, seed,
+                                          max_steps=HUMAN_KEY_MAX_STEPS, script=script))
 
 
 def run_eval(factories: list[Factory], procedures: list[str] | None = None,

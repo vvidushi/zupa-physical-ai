@@ -57,6 +57,8 @@ from itertools import pairwise
 
 import numpy as np
 from envs.cloth_env import GRIPPER_HOME, WORKSPACE_HI, WORKSPACE_LO, bimanual
+from eval.fold_labels import SHAKE_OUT_HEIGHT  # noqa: F401  (re-exported for tests)
+from eval.fold_labels import after_shake_out as _after_shake_out
 from interfaces.base import ZeroUpdatePolicy
 from interfaces.constants import MAX_D_POS
 from interfaces.schema import Action, Demo, Obs
@@ -69,7 +71,6 @@ REACH_TOL = 1e-3     # metres: a waypoint counts as reached within this distance
 GRIP_CLOSED = 0.5    # gripper values at or above this are closed, as in ClothEnv
 GRASP_HEIGHT = 0.01  # metres: grasp points above this are lowered to it (grid sim grasp radius 0.02)
 MAX_ACTIONS = 200    # configs/experiment.yaml max_steps, the same for every model
-SHAKE_OUT_HEIGHT = 0.30   # metres: in a Flat'n'Fold take, a grasp lifted above this is the shake-out
 THIN_TOLS = (0.0, 0.0025, 0.005, 0.01, 0.015, 0.02, 0.03, 0.04, 0.05, 0.075, 0.1)   # metres
 
 Waypoint = tuple[np.ndarray, np.ndarray]   # target positions (2, 3), grippers (2,); left first
@@ -94,19 +95,6 @@ def _rdp_keep(points: np.ndarray, tol: float) -> np.ndarray:
             keep[a + 1 + i] = True
             stack += [(a, a + 1 + i), (a + 1 + i, b)]
     return keep
-
-
-def _after_shake_out(pos: np.ndarray, grip: np.ndarray) -> int:
-    """Index of the first sample after the shake-out: the sample where the last grasp
-    that lifted above SHAKE_OUT_HEIGHT was released (0 when there was none)."""
-    closed = grip >= GRIP_CLOSED
-    start = 0
-    for h in range(closed.shape[1]):
-        c = np.r_[False, closed[:, h], False].astype(int)
-        for a, b in zip(np.flatnonzero(np.diff(c) == 1), np.flatnonzero(np.diff(c) == -1), strict=True):
-            if pos[a:b, h, 2].max() > SHAKE_OUT_HEIGHT:
-                start = max(start, min(b, len(pos) - 1))
-    return start
 
 
 def _actions_needed(queue: list[Waypoint], start: np.ndarray) -> int:
