@@ -9,6 +9,8 @@ because every trial goes through ``eval.harness.run_trial``. Variants:
             demo seed (towel half <-> quarters, T-shirt basic <-> sleeves-in);
             procedures with no same-garment sibling are skipped
   none      demo features zeroed
+  noplan    v7 only: demo frames kept, the aligned demo path withheld (what the path adds)
+  nofollow  v8 only: the aligned path kept as input, the replay switch held off (what the switch adds)
 
 If the policy ignores the demonstration, ``wrong`` and ``none`` score like
 ``correct``. Writes ``<out>/<variant>.csv`` (harness CSV fields) and summary.md.
@@ -46,9 +48,12 @@ def _run(job: dict) -> list[dict]:
             from ditto_baseline.policy import make_policy
             policy = make_policy()
         else:
-            policy = load_v2(job["ckpt"], device="cpu", demo_mode="none" if variant == "none" else "correct",
+            policy = load_v2(job["ckpt"], device="cpu", demo_mode=variant if variant in ("none", "noplan", "nofollow") else "correct",
                              **({"execute": job["execute"]} if job["execute"] else {}),
-                             **({"ensemble": job["ensemble"]} if job["ensemble"] else {}))
+                             **({"ensemble": job["ensemble"]} if job["ensemble"] else {}),
+                             **({"snap": job["snap"]} if job.get("snap") else {}),
+                             **({"done_threshold": job["done_threshold"]} if job.get("done_threshold") else {}),
+                             **({"gate": job["gate"]} if job.get("gate") else {}))
             policy.name = f"m1_v2_{variant}"
         for level in job["levels"]:
             for seed in job["seeds"] or cfg["seeds"]:
@@ -74,7 +79,7 @@ def summarize(rows: list[dict]) -> str:
         s = sum(str(r["success"]) == "True" for r in rs)
         return f"{100 * s / len(rs):.0f}% ({s}/{len(rs)})" if rs else "-"
     out = ["# Model 1 v2: matched grid evaluation", ""]
-    variants = sorted({r["variant"] for r in rows}, key=["correct", "wrong", "none"].index)
+    variants = sorted({r["variant"] for r in rows}, key=["correct", "wrong", "none", "noplan", "nofollow"].index)
     levels = sorted({r["level"] for r in rows})
     out += ["| Variant | " + " | ".join(levels) + " | All unperturbed | Perturbed |",
             "|---" * (len(levels) + 3) + "|"]
@@ -105,11 +110,16 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--out", type=Path, required=True)
     p.add_argument("--procedures", nargs="+", default=None)
     p.add_argument("--levels", nargs="+", default=["L0", "L1", "L2", "L3"])
-    p.add_argument("--variants", nargs="+", default=["correct"], choices=["correct", "wrong", "none"])
+    p.add_argument("--variants", nargs="+", default=["correct"], choices=["correct", "wrong", "none", "noplan", "nofollow"])
     p.add_argument("--perturb", action="store_true", help="also run the five perturbations")
     p.add_argument("--execute", type=int, default=0, help="override actions per chunk (0 = checkpoint's)")
     p.add_argument("--ensemble", type=float, default=0.0,
                    help="ACT temporal ensembling weight decay (0 = off; ACT uses 0.01)")
+    p.add_argument("--snap", type=float, default=0.0,
+                   help="v7 decoding: target a plan point exactly when its pointer weight is at least this (0 = off)")
+    p.add_argument("--done-threshold", type=float, default=0.0, help="override the stop threshold (0 = 0.5)")
+    p.add_argument("--gate", default=None, choices=["once", "replan"],
+                   help="v8: decide to replay the demo once, or re-check every chunk (default replan)")
     p.add_argument("--seeds", type=int, nargs="+", default=None,
                    help="scene seeds for model selection (default: the matched evaluation's 0-2); "
                         "tune on validation seeds, report on the defaults")
@@ -121,7 +131,8 @@ def main(argv: list[str] | None = None) -> int:
     if not set(procs) <= set(dev_procedures()):
         raise ValueError("matched evaluation runs on development procedures only")
     jobs = [{"procedure": pid, "levels": [lv], "variants": a.variants, "ckpt": a.checkpoint,
-             "perturb": a.perturb, "execute": a.execute, "seeds": a.seeds, "ensemble": a.ensemble} for pid in procs for lv in a.levels]
+             "perturb": a.perturb, "execute": a.execute, "seeds": a.seeds, "ensemble": a.ensemble,
+             "snap": a.snap, "done_threshold": a.done_threshold, "gate": a.gate} for pid in procs for lv in a.levels]
     with ProcessPoolExecutor(min(a.workers, len(jobs))) as ex:
         rows = [r for rs in ex.map(_run, jobs) for r in rs]
     a.out.mkdir(parents=True, exist_ok=True)

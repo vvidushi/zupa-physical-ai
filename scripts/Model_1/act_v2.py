@@ -58,6 +58,15 @@ from torch import nn
 from torch.nn import functional as F
 
 from Model_1.grid_data import LM_DIM, advance_ee, landmark_array
+from Model_1.plan_prior import (
+    FOLLOW_SHARE,
+    PLAN_DIM,
+    PLAN_MAX,
+    follow_share,
+    plan_for_episode,
+    plan_for_trial,
+    plan_tokens,
+)
 from Model_1.train import _SCALE, ACTION_DIM, vec_to_action
 
 N_LM = len(LANDMARK_NAMES)
@@ -157,6 +166,10 @@ class V2Config:
     use_hands: bool = False           # demo grasp/release events from Demo.hands (opt-in variant)
     labels: str = "step"              # pointer targets: "step" (expert's waypoint at each future step) or
                                       # "distinct" (the next distinct waypoints, pursued until reached)
+    use_plan: bool = False            # v7: the demo hand path aligned onto the live scene (plan_prior.py)
+                                      # as extra tokens and pointer targets; reads Demo.hands
+    follow: bool = False              # v8: a learned switch: replay the aligned demo path exactly, or act
+                                      # on its own (needs use_plan)
 
 
 class ACTv2Head(nn.Module):
@@ -179,6 +192,15 @@ class ACTv2Head(nn.Module):
         if cfg.use_landmarks:
             self.lm = nn.Sequential(nn.Linear(11, d), nn.GELU(), nn.Linear(d, d))
             self.lm_name = nn.Parameter(torch.zeros(N_LM, d))
+        self.n_plan = PLAN_MAX if cfg.use_plan else 0
+        if cfg.follow and not cfg.use_plan:
+            raise ValueError("the follow switch reads the aligned plan: use use_plan=True")
+        if cfg.use_plan:
+            if cfg.action_mode != "pointer":
+                raise ValueError("plan tokens are pointer targets: use action_mode='pointer'")
+            self.plan = nn.Sequential(nn.Linear(PLAN_DIM, d), nn.GELU(), nn.Linear(d, d))
+            self.kind_plan = nn.Parameter(torch.zeros(d))
+            nn.init.normal_(self.kind_plan, std=0.02)
         self.kind = nn.Parameter(torch.zeros(5, d))          # demo, img, proprio, landmark, query
         self.queries = nn.Parameter(torch.zeros(cfg.horizon, d))
         layer = nn.TransformerEncoderLayer(d, cfg.heads, 4 * d, cfg.dropout,
@@ -188,8 +210,10 @@ class ACTv2Head(nn.Module):
         if cfg.action_mode == "pointer":
             if not cfg.use_landmarks:
                 raise ValueError("pointer actions need landmark tokens")
-            # per hand: logits over 12 landmarks + its own gripper, a 3-D offset, a gripper logit
-            self.out = nn.Linear(d, 2 * (N_LM + 1) + 2 * 3 + 2 + 1)
+            # per hand: logits over 12 landmarks [+ the plan's key points] + its own gripper,
+            # a 3-D offset, a gripper logit
+            # [+ a follow logit (v8), read from the first query]
+            self.out = nn.Linear(d, 2 * (N_LM + self.n_plan + 1) + 2 * 3 + 2 + 1 + int(cfg.follow))
         else:
             self.out = nn.Linear(d, ACTION_DIM + 1)          # 14 actions + done logit
         for p in (self.demo_pos, self.kind, self.queries):
@@ -214,17 +238,24 @@ class ACTv2Head(nn.Module):
         if self.cfg.use_landmarks:
             toks.append(self.lm(b["lm"]) + self.lm_name + self.kind[3])
         n = toks[0].shape[0]
-        pad = None
+        pads = [torch.zeros(n, t.shape[1], dtype=torch.bool, device=demo.device) for t in toks]
         if self.cfg.use_hands:
             toks.append(self.hand(b["hand_tok"]) + self.kind_hand)
-            before = sum(t.shape[1] for t in toks[:-1])
-            pad = torch.zeros(n, before + 2 * HAND_E + self.cfg.horizon, dtype=torch.bool, device=demo.device)
-            pad[:, before:before + 2 * HAND_E] = ~b["hand_mask"]
+            pads.append(~b["hand_mask"])
+        if self.cfg.use_plan:
+            toks.append(self.plan(b["plan_tok"]) + self.kind_plan)
+            pads.append(~b["plan_mask"])
         toks.append(self.queries.expand(n, -1, -1) + self.kind[4])
+        pads.append(torch.zeros(n, self.cfg.horizon, dtype=torch.bool, device=demo.device))
+        pad = torch.cat(pads, 1) if (self.cfg.use_hands or self.cfg.use_plan) else None
         h = self.norm(self.enc(torch.cat(toks, 1), src_key_padding_mask=pad))[:, -self.cfg.horizon:]
         y = self.out(h)
         if self.cfg.action_mode == "pointer":
-            return self._pointer(y, b), y[..., -1]
+            k = N_LM + self.n_plan + 1
+            out = self._pointer(y, b)
+            if self.cfg.follow:
+                out["follow"] = y[:, 0, 2 * k + 9]                           # (B,)
+            return out, y[..., 2 * k + 8]
         return y[..., :ACTION_DIM], y[..., ACTION_DIM]       # (B, H, 14), (B, H)
 
     def _pointer(self, y: torch.Tensor, b: dict) -> dict:
@@ -234,17 +265,24 @@ class ACTv2Head(nn.Module):
         blends of two landmarks lifted in z, so pointing reaches them exactly
         where regressing a 14-D delta does not."""
         B, H, _ = y.shape
-        k = N_LM + 1
+        P = self.n_plan
+        k = N_LM + P + 1
         logits = y[..., :2 * k].view(B, H, 2, k)
         offset = torch.tanh(y[..., 2 * k:2 * k + 6].view(B, H, 2, 3)) * 0.15
         grip = y[..., 2 * k + 6:2 * k + 8]
         xyz = b["lm"][..., :3] * POS_SCALE                                # (B, 12, 3) metres
         present = b["lm"][..., 10] > 0.5                                  # (B, 12)
         ee = b["proprio"][..., :6].view(B, 2, 3) * POS_SCALE              # (B, 2, 3)
-        pts = torch.cat([xyz.unsqueeze(1).expand(B, 2, N_LM, 3), ee.unsqueeze(2)], 2)  # (B, 2, 13, 3)
-        allow = torch.cat([present, torch.ones(B, 1, dtype=torch.bool, device=y.device)], 1)
+        parts = [xyz.unsqueeze(1).expand(B, 2, N_LM, 3)]
+        allow = [present]
+        if P:                                                             # each hand's own point in each plan step
+            parts.append((b["plan_tok"][..., :6] * POS_SCALE).view(B, P, 2, 3).transpose(1, 2))
+            allow.append(b["plan_mask"])
+        parts.append(ee.unsqueeze(2))
+        allow.append(torch.ones(B, 1, dtype=torch.bool, device=y.device))
+        pts, allow = torch.cat(parts, 2), torch.cat(allow, 1)             # (B, 2, k, 3), (B, k)
         logits = logits.masked_fill(~allow[:, None, None, :], -1e4)
-        w = torch.softmax(logits, -1)                                     # (B, H, 2, 13)
+        w = torch.softmax(logits, -1)                                     # (B, H, 2, k)
         target = torch.einsum("bhik,bikc->bhic", w, pts) + offset         # (B, H, 2, 3)
         return {"target": target, "grip": grip, "weights": w}
 
@@ -323,19 +361,45 @@ def occlude_one(lm_seen: np.ndarray, a: int, lm: np.ndarray, steps: int | None =
     return out
 
 
+def shift_plan(kp: np.ndarray, lo: float = 0.02, hi: float = 0.06, rng=np.random) -> np.ndarray:
+    """Training augmentation for v7: move the whole plan 2-6 cm in the table plane, so it no
+    longer matches the cloth (as after ``cloth_displacement``). Labels stay the expert's,
+    so the policy learns to check the plan against the landmarks before following it."""
+    ang = rng.uniform(0, 2 * np.pi)
+    out = kp.copy()
+    out[..., :2] += rng.uniform(lo, hi) * np.array([np.cos(ang), np.sin(ang)], np.float32)
+    return out
+
+
 class ChunkSet(torch.utils.data.Dataset):
     """Every observation of every episode, paired with another episode of the same
     procedure and level as its demonstration (as the harness pairs them)."""
 
     def __init__(self, eps: list[dict], horizon: int = ACTION_CHUNK, fixed_seed: int | None = None,
                  noise: float = 0.0, cfg: V2Config | None = None, final_repeat: int = 0,
-                 occlude: float = 0.0):
+                 occlude: float = 0.0, plan_partners: int = 8, plan_shift: float = 0.0):
         self.eps, self.h, self.noise, self.occlude = eps, horizon, noise, occlude
         self.cfg = cfg or V2Config()
+        self.plan_shift = plan_shift
         self.pool: dict[tuple[str, str], list[int]] = {}
         for i, e in enumerate(eps):                         # only full expert episodes serve as demos
             if e.get("is_demo", True):
                 self.pool.setdefault((e["procedure"], e["level"]), []).append(i)
+        # v7: each episode gets a fixed set of demo partners, each with the plan aligned onto
+        # this episode's first observation (DITTO's alignment, ~5 ms each, so precomputed)
+        self.partners: list[list[tuple]] | None = None
+        if self.cfg.use_plan:
+            prng = random.Random(1234 if fixed_seed is None else fixed_seed)
+            self.partners = []
+            for i, e in enumerate(eps):
+                cands = [j for j in self.pool.get((e["procedure"], e["level"]), []) if j != i] or [i]
+                pick = prng.sample(cands, min(plan_partners, len(cands)))
+                row = []
+                for j in pick:
+                    kp, kg, kc, err = plan_for_episode(eps[j], e["lm"][0])
+                    fol = float(follow_share(kp, e["wp"], e["ee"]) >= FOLLOW_SHARE) if "wp" in e else 0.0
+                    row.append((j, kp, kg, kc, err, fol))
+                self.partners.append(row)
         # every observation, plus extra copies of the finished state so "done" is learned
         self.items = [(i, a) for i, e in enumerate(eps) for a in range(len(e["feat"]))]
         self.items += [(i, len(e["feat"]) - 1) for i, e in enumerate(eps) for _ in range(final_repeat)]
@@ -343,6 +407,9 @@ class ChunkSet(torch.utils.data.Dataset):
         self.fixed = None if rng is None else [self._demo(i, rng) for i, _ in self.items]
 
     def _demo(self, i: int, rng) -> int:
+        """Index of the demo partner: an episode index, or with plans, a slot in partners[i]."""
+        if self.partners is not None:
+            return rng.randrange(len(self.partners[i]))
         e = self.eps[i]
         cands = [j for j in self.pool.get((e["procedure"], e["level"]), []) if j != i]
         return rng.choice(cands) if cands else i
@@ -353,7 +420,13 @@ class ChunkSet(torch.utils.data.Dataset):
     def __getitem__(self, k: int) -> dict:
         i, a = self.items[k]
         e = self.eps[i]
-        d = self.eps[self.fixed[k] if self.fixed else self._demo(i, random)]
+        pick = self.fixed[k] if self.fixed else self._demo(i, random)
+        plan = None
+        if self.partners is not None:
+            j, *plan, follow = self.partners[i][pick]
+            d = self.eps[j]
+        else:
+            d = self.eps[pick]
         n = len(e["nact"])
         chunk = np.zeros((self.h, ACTION_DIM), np.float32)
         seg = e["nact"][a:a + self.h]
@@ -387,6 +460,14 @@ class ChunkSet(torch.utils.data.Dataset):
             extra = {"wp": torch.from_numpy(wp), "gcmd": torch.from_numpy(gc)}
         if self.cfg.use_hands:
             extra |= {"hand_tok": torch.from_numpy(d["hand_tok"]), "hand_mask": torch.from_numpy(d["hand_mask"])}
+        if plan is not None:
+            kp, kg, kc, err = plan
+            if self.plan_shift and random.random() < self.plan_shift:
+                kp = shift_plan(kp)
+                follow = 0.0                      # a plan off the cloth must not be replayed
+            tok, pmask = plan_tokens(kp, kg, kc, err, ee)
+            extra |= {"plan_tok": torch.from_numpy(tok), "plan_mask": torch.from_numpy(pmask),
+                      "follow": torch.tensor(follow, dtype=torch.float32)}
         cyc = e["cycles"][a] if self.cfg.use_progress else None
         return {
             **extra,
@@ -402,7 +483,8 @@ class ChunkSet(torch.utils.data.Dataset):
         }
 
 
-def loss_fn(head: ACTv2Head, b: dict, done_weight: float = 0.1) -> tuple[torch.Tensor, dict]:
+def loss_fn(head: ACTv2Head, b: dict, done_weight: float = 0.1,
+            follow_weight: float = 1.0) -> tuple[torch.Tensor, dict]:
     if head.cfg.action_mode == "pointer":
         out, done = head(b)
         m = 1 - b["done"]                                                 # (B, H)
@@ -411,7 +493,14 @@ def loss_fn(head: ACTv2Head, b: dict, done_weight: float = 0.1) -> tuple[torch.T
         g = F.binary_cross_entropy_with_logits(out["grip"], b["gcmd"], reduction="none").mean(-1)
         gb = (g * m).sum() / m.sum().clamp(min=1)
         bce = F.binary_cross_entropy_with_logits(done, b["done"])
-        return l1 + 0.5 * gb + done_weight * bce, {"l1": l1.item(), "done_bce": bce.item(), "grip_bce": gb.item()}
+        loss = l1 + 0.5 * gb + done_weight * bce
+        info = {"l1": l1.item(), "done_bce": bce.item(), "grip_bce": gb.item()}
+        if head.cfg.follow:
+            fb = F.binary_cross_entropy_with_logits(out["follow"], b["follow"])
+            loss = loss + follow_weight * fb
+            info |= {"follow_bce": fb.item(),
+                     "follow_acc": ((out["follow"] > 0).float() == b["follow"]).float().mean().item()}
+        return loss, info
     act, done = head(b)
     mask = (1 - b["done"]).unsqueeze(-1)
     l1 = (F.l1_loss(act, b["actions"], reduction="none") * mask).sum() / mask.sum().clamp(min=1) / ACTION_DIM
@@ -425,15 +514,30 @@ class ModelOneV2(ZeroUpdatePolicy):
     name = "m1_act_v2"
 
     def __init__(self, encoder: DemoEncoder, head: ACTv2Head, execute: int = 4,
-                 done_threshold: float = 0.5, demo_mode: str = "correct", ensemble: float = 0.0):
+                 done_threshold: float = 0.5, demo_mode: str = "correct", ensemble: float = 0.0,
+                 snap: float = 0.0, gate: str = "replan", follow_threshold: float = 0.5):
         """``ensemble`` > 0 switches on ACT's temporal ensembling (Zhao et al. 2023): predict a
         chunk every step and act on the weighted mean of every stored prediction for the
         current step, weight exp(-ensemble * age) with the oldest prediction weighted most,
-        as in ACT. Pointer mode only."""
+        as in ACT. Pointer mode only.
+
+        ``snap`` > 0 (v7 decoding): when a hand's pointer puts at least this weight on one plan
+        point, the hand targets that point exactly (no blend with neighbours, no offset), so a
+        chosen stretch of the aligned demo path is replayed as precisely as DITTO replays it.
+
+        v8 (``cfg.follow``): a learned switch decides whether the hands replay the aligned demo
+        path exactly (DITTO's executor on the same plan) or the policy acts on its own. With
+        ``gate="once"`` it decides at the first observation only; with ``"replan"`` it is asked
+        again every ``execute`` steps while replaying, and once it lets go the policy acts on its
+        own for the rest of the trial (the replay cannot be resumed from wherever the hands are).
+        ``demo_mode="nofollow"`` keeps the plan as input but never replays (what the switch adds)."""
+        if gate not in ("once", "replan"):
+            raise ValueError("gate is 'once' or 'replan'")
+        self.gate, self.follow_threshold = gate, follow_threshold
         from envs.cloth_env import GRIPPER_HOME
         self.encoder, self.head = encoder.eval(), head.eval()
         self.execute, self.done_threshold, self.demo_mode = execute, done_threshold, demo_mode
-        self.ensemble = ensemble
+        self.ensemble, self.snap = ensemble, snap
         if ensemble and head.cfg.action_mode != "pointer":
             raise ValueError("temporal ensembling is implemented for pointer actions")
         self._home = GRIPPER_HOME.astype(np.float64)
@@ -454,6 +558,15 @@ class ModelOneV2(ZeroUpdatePolicy):
             tok, mask = hand_tokens(np.asarray(hl.t), np.stack([hl.pos, hr.pos], 1),
                                     np.stack([hl.gripper, hr.gripper], 1),
                                     np.array([f.t for f in demo.frames]), frame_lm)
+        self._demo = demo if self.head.cfg.use_plan and self.demo_mode in ("correct", "nofollow") else None
+        self._replay = None                                     # v8: DITTO's executor on the same plan
+        if self.head.cfg.follow and self.demo_mode == "correct" and demo.hands is not None:
+            from ditto_baseline.policy import DittoBaseline
+            self._replay = DittoBaseline(seed=0)
+            self._replay.reset(demo)
+        self._following: bool | None = None
+        self._p_follow, self._since_gate, self._done = 0.0, 0, False
+        self._plan: tuple[np.ndarray, ...] | None = None        # v7: aligned at the first observation
         if self.demo_mode == "none":                            # ablation: demo withheld
             feat, lm = torch.zeros_like(feat), np.zeros_like(lm)
             mask = np.zeros_like(mask)
@@ -491,12 +604,31 @@ class ModelOneV2(ZeroUpdatePolicy):
         }
         if self.head.cfg.use_hands:
             b |= {"hand_tok": self._hand_tok, "hand_mask": self._hand_mask}
+        if self.head.cfg.use_plan:
+            if self._plan is None:                              # once per trial, like DITTO's plan
+                self._plan = (plan_for_trial(self._demo, obs) if self._demo is not None and
+                              self._demo.hands is not None else
+                              (np.zeros((0, 2, 3)), np.zeros((0, 2)), np.zeros(0, bool), float("nan")))
+            tok, pmask = plan_tokens(*self._plan, self._ee.astype(np.float32))
+            b |= {"plan_tok": torch.from_numpy(tok).unsqueeze(0).to(self.device),
+                  "plan_mask": torch.from_numpy(pmask).unsqueeze(0).to(self.device)}
         with torch.no_grad():
             act, done = self.head(b)
         p_done = float(torch.sigmoid(done[0, 0]))
+        if self.head.cfg.follow:
+            self._p_follow = float(torch.sigmoid(act["follow"][0]))
         if self.head.cfg.action_mode == "pointer":
             tg = act["target"][0].cpu().numpy()                          # (H, 2, 3)
             gp = torch.sigmoid(act["grip"][0]).cpu().numpy()              # (H, 2)
+            if self.snap and self.head.cfg.use_plan and len(self._plan[0]):
+                w = act["weights"][0].cpu().numpy()                       # (H, 2, k)
+                kp = self._plan[0]
+                top = w.argmax(-1)                                        # (H, 2)
+                for j in range(len(tg)):
+                    for h in range(2):
+                        i = top[j, h] - N_LM
+                        if 0 <= i < len(kp) and w[j, h, top[j, h]] >= self.snap:
+                            tg[j, h] = kp[i, h]
             return [(tg[j], gp[j]) for j in range(len(tg))], p_done
         return list(act[0].cpu().numpy()), p_done
 
@@ -564,7 +696,33 @@ class ModelOneV2(ZeroUpdatePolicy):
         self._since_plan += 1
         return self._commit(*self._to_action((target, gp)))
 
+    def _replay_step(self, obs: Obs) -> Action | None:
+        """v8: while the switch says follow, the next step of the exact replay (DITTO's own
+        executor); afterwards the policy's own state (grippers, progress, previous action, landmark
+        memory) is kept current so it can take over at any step."""
+        if self._following is None or (self.gate == "replan" and self._since_gate >= self.execute):
+            self._predict(obs)                                    # also aligns the plan on the first call
+            decide = self._p_follow >= self.follow_threshold
+            self._following = decide if self._following is None else (self._following and decide)
+            self._since_gate = 0
+        if not self._following:
+            return None
+        a = self._replay.act(obs)
+        if a is None:                                             # the replay is finished: stop, as DITTO does
+            self._done = True
+            return None
+        self._observe(obs)
+        self._since_gate += 1
+        v = np.concatenate([a.d_pos, a.d_rot, [a.gripper], a.right_d_pos, a.right_d_rot, [a.right_gripper]])
+        return self._commit(a, (v / _SCALE).astype(np.float32))
+
     def act(self, obs: Obs) -> Action | None:
+        if self._replay is not None and self._following is not False:
+            if self._done:
+                return None
+            a = self._replay_step(obs)
+            if a is not None or self._done:
+                return a
         if self.head.cfg.labels == "distinct" and not self.ensemble:
             return self._act_distinct(obs)
         if self.ensemble:
@@ -623,10 +781,16 @@ def train(args) -> Path:
           flush=True)
     cfg = V2Config(use_landmarks=not args.no_landmarks, use_prev=not args.no_prev, action_mode=args.action_mode,
                    d_model=args.d_model, layers=args.layers, lm_memory=not args.no_lm_memory,
-                   use_progress=not args.no_progress, use_hands=args.use_hands, labels=args.labels)
+                   use_progress=not args.no_progress, use_hands=args.use_hands, labels=args.labels,
+                   use_plan=args.use_plan or args.follow, follow=args.follow)
     va = [e for e in va if e.get("is_demo", True)]          # validate on clean expert episodes only
-    tr_ds = ChunkSet(tr, noise=args.noise, cfg=cfg, final_repeat=args.final_repeat, occlude=args.occlude_aug)
-    va_ds = ChunkSet(va, fixed_seed=0, cfg=cfg)
+    t_plan = time.time()
+    tr_ds = ChunkSet(tr, noise=args.noise, cfg=cfg, final_repeat=args.final_repeat, occlude=args.occlude_aug,
+                     plan_partners=args.plan_partners, plan_shift=args.plan_shift_aug)
+    va_ds = ChunkSet(va, fixed_seed=0, cfg=cfg, plan_partners=args.plan_partners)
+    if cfg.use_plan:
+        print(f"aligned {sum(len(p) for p in tr_ds.partners) + sum(len(p) for p in va_ds.partners)} "
+              f"demo plans in {time.time() - t_plan:.0f}s", flush=True)
     tl = torch.utils.data.DataLoader(tr_ds, args.batch_size, shuffle=True, num_workers=args.loader_workers,
                                      drop_last=True, persistent_workers=args.loader_workers > 0,
                                      pin_memory=dev.type == "cuda", worker_init_fn=_seed_worker)
@@ -643,16 +807,17 @@ def train(args) -> Path:
         head.train(); t0, tot, n = time.time(), 0.0, 0
         for b in tl:
             b = {k: v.to(dev) for k, v in b.items()}
-            loss, _ = loss_fn(head, b, args.done_weight)
+            loss, _ = loss_fn(head, b, args.done_weight, args.follow_weight)
             opt.zero_grad(); loss.backward()
             nn.utils.clip_grad_norm_(head.parameters(), 1.0)
             opt.step(); sched.step()
             tot += loss.item(); n += 1
-        head.eval(); vs = {"l1": 0.0, "done_bce": 0.0}; vn = 0
+        head.eval(); vs = {"l1": 0.0, "done_bce": 0.0} | ({"follow_bce": 0.0, "follow_acc": 0.0} if cfg.follow else {})
+        vn = 0
         with torch.no_grad():
             for b in vl:
                 b = {k: v.to(dev) for k, v in b.items()}
-                _, m = loss_fn(head, b, args.done_weight)
+                _, m = loss_fn(head, b, args.done_weight, args.follow_weight)
                 for k in vs:
                     vs[k] += m[k] * len(b["t"])
                 vn += len(b["t"])
@@ -694,6 +859,15 @@ def main(argv: list[str] | None = None) -> int:
                    help="pointer targets per future step, or the next distinct waypoints")
     p.add_argument("--occlude-aug", type=float, default=0.0,
                    help="share of training samples with one landmark hidden and held at its last seen position")
+    p.add_argument("--use-plan", action="store_true",
+                   help="v7: the demo hand path aligned onto the live scene as pointer targets (reads Demo.hands)")
+    p.add_argument("--plan-partners", type=int, default=8, help="demo partners (with aligned plans) per episode")
+    p.add_argument("--follow", action="store_true",
+                   help="v8: learn a switch between replaying the aligned demo path and acting on its own "
+                        "(implies --use-plan)")
+    p.add_argument("--follow-weight", type=float, default=1.0)
+    p.add_argument("--plan-shift-aug", type=float, default=0.0,
+                   help="share of training samples whose plan is moved 2-6 cm off the cloth")
     p.add_argument("--done-weight", type=float, default=1.0)
     p.add_argument("--final-repeat", type=int, default=8, help="extra copies of each episode's final state")
     p.add_argument("--threads", type=int, default=0)

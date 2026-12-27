@@ -175,3 +175,121 @@ What would most likely close the remaining gap, from the failures: precision on 
 (DITTO's rigid replay is exact when the scene matches the demo; Model 1's folds land
 3-8 cm off), and recovery after `partial_fold_reversal`, which DITTO handles by finishing
 its replay and Model 1 handles by re-planning from a state it rarely saw in training.
+
+### After the matched run: v7, the aligned demo path as pointer targets (validation only, Dec 15 2026)
+
+Why: on validation, DITTO and v6 fail on different scenes. DITTO wins L0/L1 (its rigid
+replay is exact when the live garment is a moved copy of the demo); v6 wins L2/L3. v7
+(`plan_prior.py`, `act_v2.py --use-plan`) gives the policy DITTO's aligned demo path: its
+48 key points (every grasp and release, and the turns between them) become extra pointer
+targets, with the alignment's fit error as a feature, so the policy can learn when to
+follow the path. v7s adds plan-shift augmentation (20% of samples see the plan 2-6 cm off
+the cloth). v7 reads `Demo.hands` and reuses DITTO's alignment step; it was never run on
+the matched scenes.
+
+Final size on Colab (256-wide, 4 layers, 30 epochs, 3 seeds each), validation seeds 125-129,
+840 trials per checkpoint, paired with DITTO:
+
+| Recipe | Combined, per seed | Mean | Unperturbed | L0 / L1 | L2 / L3 |
+|---|---|---|---|---|---|
+| DITTO | | 26.7% | 40.7% | 46% / 40% | 10% / 11% |
+| v6 | 31.2 / 26.4 / 25.5 | **27.7%** | 42.1% | 29% / 32% | 26% / 24% |
+| v7 | 27.3 / 29.5 / 23.0 | 26.6% | 38.8% | 28% / 30% | 25% / 24% |
+| v7s | 30.5 / 26.5 / 23.1 | 26.7% | 37.1% | 28% / 32% | 25% / 22% |
+
+v7 does not help. It imitates the expert about twice as precisely (validation L1 0.021 vs
+0.039), lands grasps and releases within 1 mm of the plan, and stays within about 5 mm of
+DITTO's path, yet L0 does not move (28% vs DITTO 46%). The success rule counts every
+landmark visible at the end; a placement 2-3 mm off lets a folded-under landmark show and
+fails the 3 cm check. DITTO replays a complete fold that already worked on an identical
+garment, so at L0/L1 it lands exactly. Decoding changes chosen on validation did not help
+either (v7 seed 0 or v7s seed 0, 140 unperturbed scenes): targeting the chosen plan point
+exactly 34.3% vs 42.1%, re-planning every step 43.6% vs 42.1%, stop threshold 0.3 identical.
+
+### v8: a learned follow-the-demo switch (validation Dec 22 2026, then the second matched run)
+
+Why: v7 showed that pointing at the aligned plan is not enough. At L0/L1 only DITTO's full
+replay lands exactly. v8 (`act_v2.py --follow`, on top of v7s) adds one output, a "follow"
+logit, and turns it into a switch:
+
+- **Training label.** A training pair (live episode, demo episode) is labelled *follow* when at
+  least 90% of the expert's targets are key points of the aligned demo plan, within 2 mm (an
+  idle hand agrees). This holds for 74% of L0 pairs, 72% of L1 and none of L2/L3.
+  Plan-shifted samples (the v7s augmentation) are labelled *don't follow*.
+- **At test time.** If p(follow) >= 0.5 the hands are driven by DITTO's own executor on the
+  same aligned plan; a test checks the actions are identical to DITTO's. Otherwise v8's own
+  policy acts. With `--gate replan` (chosen) the switch is re-checked every 4 steps, and
+  once it lets go it never takes the replay back; `--gate once` decides at the first step.
+- **Disclosure.** v8 reads `Demo.hands`, reuses DITTO's alignment and runs DITTO's replay as
+  one of its actions. The claim is "Model 1 learns when to replay the demonstration and when
+  to act on its own", not "learning instead of retargeting".
+
+Final size on Colab (256-wide, 4 layers, 30 epochs, 3 seeds, about 67 min each on a T4).
+Held-out follow accuracy on training data 98.4-98.6%.
+
+**Validation seeds 125-129** (840 trials per checkpoint, paired with DITTO;
+`runs/m1_v2/final/v8_seed*/val_{replan,once}/`):
+
+| Recipe | Combined, per seed | Mean | Unperturbed | L0 / L1 | L2 / L3 |
+|---|---|---|---|---|---|
+| DITTO | | 26.7% | 40.7% | 46% / 40% | 10% / 11% |
+| v6 | 31.2 / 26.4 / 25.5 | 27.7% | 42.1% | 29% / 32% | 26% / 24% |
+| v8, gate replan | 34.3 / 33.0 / 29.9 | **32.4%** | 48.1% | 40% / 41% | 23% / 25% |
+| v8, gate once | 34.4 / 32.6 / 29.9 | 32.3% | 48.3% | 41% / 39% | 23% / 25% |
+
+Per seed against DITTO (replan): +7.6 (McNemar p 5e-7), +6.3 (p 6e-5), +3.2 (p 0.02; the
+scene-bootstrap CI [-1.1, +7.5] includes zero). Replan was chosen over once (a 0.1-point tie)
+because it is the default and does better after `cloth_displacement` (8.6% vs 6.0%).
+
+**Matched scenes 0-2: the second use of these scenes.** The first was v6 on Dec 10. v8 and
+its gate were fixed on validation before this run, and nothing was changed after it.
+504 trials per seed, paired with DITTO's matched run (`runs/m1_v2/final/v8_seed*/matched/`):
+
+| | v8 seed 0 | v8 seed 1 | v8 seed 2 | v8 mean | DITTO | v6 mean |
+|---|---|---|---|---|---|---|
+| No disturbance (84) | 51.2% | 44.0% | 54.8% | 50.0% | 48.8% | 40.5% |
+| Scheduled disturbances (420) | 28.6% | 29.5% | 27.6% | 28.6% | 28.3% | 24.2% |
+| Combined (504) | 32.3% | 31.9% | 32.1% | **32.1%** | **31.7%** | 26.9% |
+| Difference, combined [95% CI] | +0.6 [-6.2, +6.9] | +0.2 [-6.3, +6.2] | +0.4 [-5.6, +6.0] | +0.4 | | -4.8 |
+| McNemar p | 0.84 | 1.0 | 0.92 | | | |
+
+**On the matched scenes v8 ties DITTO (+0.4 points, no seed significant).** It closes
+v6's 4.8-point gap but does not beat DITTO. On validation it is 5.7 points ahead. As with
+v6, the matched scenes favour DITTO more than validation does (DITTO L1 unperturbed 76%
+matched vs 63% validation), and they are fewer (84 scenes vs 140).
+
+Where it stands against DITTO on the matched scenes (mean of three seeds):
+
+| Condition | v8 | DITTO |
+|---|---|---|
+| L0 / L1 unperturbed | 65% / 62% | 71% / 76% |
+| L2 / L3 unperturbed | 29% / 44% | 19% / 29% |
+| `fabric_bunching` | 43% | 38% |
+| `cloth_displacement` | 6% | 4% |
+| `landmark_occlusion` | 49% | 49% |
+| `partial_fold_reversal` | 41% | 43% |
+| `grasp_slip` | 5% | 8% |
+
+Ablations, matched scenes, unperturbed (`runs/m1_v2/final/v8_seed*/ablation/`):
+
+| Variant | Per seed | Mean | L0 / L1 | L2 / L3 |
+|---|---|---|---|---|
+| correct demo | 51.2 / 44.0 / 54.8 | 50.0% | 65% / 62% | 29% / 44% |
+| switch off (`nofollow`: plan kept, replay off) | 47.6 / 35.7 / 46.4 | 43.3% | 56% / 44% | 29% / 44% |
+| wrong procedure's demo | 0 / 0 / 0 (48 each) | 0% | | |
+| no demo | 0 / 0 / 0 | 0% | | |
+
+The switch adds 6.7 points, all of it at L0/L1, where it replays; at L2/L3 it lets go and
+the results are identical with and without it. v8 depends on the demonstration more than
+v6 did: 0% without one (v6: 5-11%).
+
+Baseline check: DITTO re-run through `evaluate_v2.py --checkpoint ditto` on the 84
+undisturbed matched scenes reproduces the team's DITTO file (`m1_ditto_results`) exactly in
+success and action count. IoU differs in the last digits, so the simulator is not
+bit-for-bit deterministic, but no outcome changed.
+
+What is left: L0/L1. Even with the switch, v8 is behind DITTO there on the matched scenes.
+The likely cause is the switch letting go on scenes the replay would have finished, which
+has not been checked yet. Any further tuning has to be chosen on validation, and a new
+reported number needs held-out scenes that have not been used yet; scenes 0-2 have now been
+used twice.
