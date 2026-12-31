@@ -96,8 +96,11 @@ def _expert_finish(env, expert, obs, ee0: np.ndarray, k: int, pert, tmpl):
     rec = {key: [] for key in ("rgb", "lm", "ee", "grip", "t", "actions", "wp")}
 
     def keep(o, ee_now, grip_now):
-        rec["rgb"].append(o.rgb[CAMERA]); rec["lm"].append(landmark_array(o))
-        rec["ee"].append(ee_now.astype(np.float32)); rec["grip"].append(grip_now.copy()); rec["t"].append(o.t)
+        rec["rgb"].append(o.rgb[CAMERA])
+        rec["lm"].append(landmark_array(o))
+        rec["ee"].append(ee_now.astype(np.float32))
+        rec["grip"].append(grip_now.copy())
+        rec["t"].append(o.t)
 
     keep(obs, ee, grip)
     for step in range(k, 200):

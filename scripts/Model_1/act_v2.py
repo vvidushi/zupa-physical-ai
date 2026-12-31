@@ -654,7 +654,9 @@ class ModelOneV2(ZeroUpdatePolicy):
         tg, gp, ws = [], [], []
         for t0, c in self._chunks:                               # oldest first
             age = self._step - t0
-            tg.append(c[age][0]); gp.append(c[age][1]); ws.append(np.exp(-self.ensemble * (len(ws))))
+            tg.append(c[age][0])
+            gp.append(c[age][1])
+            ws.append(np.exp(-self.ensemble * (len(ws))))
         w = np.asarray(ws)[:, None] / np.sum(ws)
         return (np.sum(np.stack(tg) * w[:, :, None], 0), np.sum(np.stack(gp) * w, 0))
 
@@ -767,7 +769,9 @@ def load_v2(ckpt_path: str, device: str = "cpu", **kw) -> ModelOneV2:
 # --- training ---------------------------------------------------------------------
 
 def train(args) -> Path:
-    torch.manual_seed(args.seed); np.random.seed(args.seed); random.seed(args.seed)
+    torch.manual_seed(args.seed)
+    np.random.seed(args.seed)
+    random.seed(args.seed)
     if args.threads:
         torch.set_num_threads(args.threads)
     dev = torch.device(args.device if args.device != "auto" else
@@ -801,18 +805,24 @@ def train(args) -> Path:
     total = args.epochs * len(tl)
     sched = torch.optim.lr_scheduler.LambdaLR(
         opt, lambda s: min(1.0, (s + 1) / 200) * 0.5 * (1 + math.cos(math.pi * min(s, total) / total)))
-    out = Path(args.out); out.mkdir(parents=True, exist_ok=True)
+    out = Path(args.out)
+    out.mkdir(parents=True, exist_ok=True)
     best, log = float("inf"), []
     for ep in range(args.epochs):
-        head.train(); t0, tot, n = time.time(), 0.0, 0
+        head.train()
+        t0, tot, n = time.time(), 0.0, 0
         for b in tl:
             b = {k: v.to(dev) for k, v in b.items()}
             loss, _ = loss_fn(head, b, args.done_weight, args.follow_weight)
-            opt.zero_grad(); loss.backward()
+            opt.zero_grad()
+            loss.backward()
             nn.utils.clip_grad_norm_(head.parameters(), 1.0)
-            opt.step(); sched.step()
-            tot += loss.item(); n += 1
-        head.eval(); vs = {"l1": 0.0, "done_bce": 0.0} | ({"follow_bce": 0.0, "follow_acc": 0.0} if cfg.follow else {})
+            opt.step()
+            sched.step()
+            tot += loss.item()
+            n += 1
+        head.eval()
+        vs = {"l1": 0.0, "done_bce": 0.0} | ({"follow_bce": 0.0, "follow_acc": 0.0} if cfg.follow else {})
         vn = 0
         with torch.no_grad():
             for b in vl:
@@ -830,7 +840,8 @@ def train(args) -> Path:
               "policy": {"execute": args.execute}, "epoch": ep, "val": vs}
         torch.save(ck, out / "last.pt")
         if vs["l1"] < best:
-            best = vs["l1"]; torch.save(ck, out / "best.pt")
+            best = vs["l1"]
+            torch.save(ck, out / "best.pt")
     (out / "metrics.jsonl").write_text("".join(json.dumps(r) + "\n" for r in log))
     return out / "best.pt"
 
