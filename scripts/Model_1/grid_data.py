@@ -108,8 +108,11 @@ def record_episode(env, encoder, procedure_id: str, level: str, seed: int,
     rgb, lm, ees, grips, ts, acts, wps = [], [], [], [], [], [], []
 
     def keep(o: Obs) -> None:
-        rgb.append(o.rgb[CAMERA]); lm.append(landmark_array(o))
-        ees.append(ee.astype(np.float32)); grips.append(grip.copy()); ts.append(o.t)
+        rgb.append(o.rgb[CAMERA])
+        lm.append(landmark_array(o))
+        ees.append(ee.astype(np.float32))
+        grips.append(grip.copy())
+        ts.append(o.t)
 
     keep(obs)
     for _ in range(200):
